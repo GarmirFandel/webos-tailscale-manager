@@ -4,8 +4,9 @@
  * A boot script in Homebrew Channel's init.d (installed by this service)
  * runs a small shell loop that calls backgroundCheck() every hour. The
  * service checks pkgs.tailscale.com at most once a day (wall-clock, so it
- * also works on TVs that mostly sleep instead of rebooting) and notifies
- * each new version only once. If the app is uninstalled, the loop stops
+ * also works on TVs that mostly sleep instead of rebooting). News wait for
+ * the next time the TV is turned on, not to interrupt who is watching, and
+ * are notified only once. If the app is uninstalled, the loop stops
  * and the boot script deletes itself at the next boot.
  *
  * Node 8 on the TV: keep the syntax ES2017-safe.
@@ -26,6 +27,9 @@ var BOOT_SCRIPT = '/var/lib/webosbrew/init.d/tailscale-manager';
 var PID_FILE = '/tmp/tailscale-manager-checker.pid';
 var SETTINGS_DIR = '/var/lib/tailscale-manager';
 var SETTINGS_FILE = SETTINGS_DIR + '/settings.json';
+var VERSION_FILE = '/tmp/tailscale-manager-checker.version';
+// A TV that is never turned off gets the notification anyway, after this.
+var SHOW_ANYWAY_MS = 3 * 24 * 60 * 60 * 1000;
 var CHECK_EVERY_MS = 20 * 60 * 60 * 1000; // "daily", with some slack
 // Only the system's own callers may create alerts with buttons; Homebrew
 // Channel uses the same identity for its own alerts.
@@ -46,7 +50,11 @@ var CHECK_SCRIPT = require('path').join(__dirname, 'update-check.sh');
 // --- Settings (kept outside the app folder, which reinstalls replace) ---
 
 // language: 'auto' (the TV's) or one of i18n.LANGS, chosen in the app.
-var DEFAULTS = { notify: true, lastCheck: null, notifiedVersion: null, appNotifiedVersion: null, language: 'auto' };
+// pendingSince: news found, not notified yet.
+var DEFAULTS = {
+  notify: true, lastCheck: null, pendingSince: null, notifiedVersion: null,
+  notifiedSecurity: null, appNotifiedVersion: null, language: 'auto'
+};
 
 function loadSettings() {
   var s = {};
@@ -89,8 +97,16 @@ function ensureInstalled() {
       if (st) fs.unlinkSync(BOOT_SCRIPT);
       fs.symlinkSync(CHECK_SCRIPT, BOOT_SCRIPT);
     }
+    // After an update of the app the loop still runs the old script (which
+    // writes its version here): replace it.
+    var version = '';
+    try { version = fs.readFileSync(VERSION_FILE, 'utf8').trim(); } catch (e) { /* older app */ }
+    if (version !== pkg.version && loopRunning()) {
+      try { process.kill(Number(fs.readFileSync(PID_FILE, 'utf8').trim())); } catch (e) { /* gone */ }
+      try { fs.unlinkSync(PID_FILE); } catch (e) { /* gone */ }
+    }
     if (!loopRunning()) {
-      var child = childProcess.spawn('/bin/sh', [CHECK_SCRIPT], { detached: true, stdio: 'ignore' });
+      var child = childProcess.spawn('/bin/sh', [CHECK_SCRIPT, 'now'], { detached: true, stdio: 'ignore' });
       child.unref();
     }
   } catch (e) {
@@ -177,6 +193,10 @@ function notify(update) {
   return alertFor('tsTitle', 'tsText', update, { id: APP_ID, params: { action: 'update' } });
 }
 
+function notifySecurity(update) {
+  return alertFor('secTitle', 'secText', update, { id: APP_ID, params: { action: 'update' } });
+}
+
 // Homebrew Channel cannot be opened on a given app's page: it opens on its list.
 function notifyApp(update) {
   return alertFor('appTitle', 'appText', update, { id: HBCHANNEL_ID });
@@ -196,42 +216,68 @@ function createAlert(params) {
 
 // --- Check ---
 
-// `checkUpdate` comes from updater.js. With force the daily limit and the
-// "already notified" memory are ignored; with test the notification is
-// shown even when Tailscale is up to date (to try it out).
-function backgroundCheck(checkUpdate, force, test) {
-  if (test === 'app') {
+// `checkUpdate` comes from service.js. params.test shows a notification even
+// when there is nothing new (to try it out); params.force ignores the daily
+// limit, the "already notified" memory and the wait for the next power on.
+function backgroundCheck(checkUpdate, params) {
+  if (params.test === 'app') {
     return appUpdate(false).then(function (app) {
       return notifyApp(app).then(function () { return { notified: true, test: true, app: app }; });
     });
   }
-  if (test) {
+  if (params.test) {
     return checkUpdate(false).then(function (update) {
-      return notify(update).then(function () { return { notified: true, test: true, update: update }; });
+      return (params.test === 'security' ? notifySecurity : notify)(update)
+        .then(function () { return { notified: true, test: true, update: update }; });
     });
   }
+  var force = !!params.force;
   var s = loadSettings();
   if (!s.notify && !force) return Promise.resolve({ skipped: 'notifications are off' });
+  var now = Date.now();
   var last = s.lastCheck ? Date.parse(s.lastCheck) : 0;
-  if (!force && last && Date.now() - last < CHECK_EVERY_MS && Date.now() >= last) {
-    return Promise.resolve({ skipped: 'checked recently', lastCheck: s.lastCheck });
+  var since = s.pendingSince ? Date.parse(s.pendingSince) : 0;
+  var show = force || !!params.powerOn || (since && now - since > SHOW_ANYWAY_MS);
+  var recent = last && now - last < CHECK_EVERY_MS && now >= last;
+  if (!force && recent && !(since && show)) {
+    return Promise.resolve({ skipped: since ? 'waiting for the TV to be turned on' : 'checked recently', lastCheck: s.lastCheck });
   }
-  var result = { checked: true };
+
+  var result = { checked: true, notified: [] };
+  var news = [];  // [{ name, send, done }]
+  var failed = false;
   return checkUpdate(true).then(function (update) {
     s.lastCheck = new Date().toISOString();
     result.update = update;
-    var fresh = update.updateAvailable && (force || update.latest !== s.notifiedVersion);
-    result.notified = !!fresh;
-    return fresh ? notify(update).then(function () { s.notifiedVersion = update.latest; }) : null;
-  }).catch(function (err) { result.error = err.message; })
+    var sec = update.security;
+    var secKey = update.installed + '/' + (sec && sec.fixed);
+    // Also after choosing an older version: that skips only the plain notice.
+    if (sec && sec.vulnerable && update.updateAvailable && (force || s.notifiedSecurity !== secKey)) {
+      news.push({ name: 'security', send: function () { return notifySecurity(update); },
+        done: function () { s.notifiedSecurity = secKey; s.notifiedVersion = update.latest; } });
+    } else if (update.updateAvailable && (force || update.latest !== s.notifiedVersion)) {
+      news.push({ name: 'tailscale', send: function () { return notify(update); }, done: function () { s.notifiedVersion = update.latest; } });
+    }
+  }).catch(function (err) { result.error = err.message; failed = true; })
     .then(function () { return appUpdate(true); })
     .then(function (app) {
       result.app = app;
-      var fresh = app.updateAvailable && (force || app.latest !== s.appNotifiedVersion);
-      result.appNotified = !!fresh;
-      return fresh ? notifyApp(app).then(function () { s.appNotifiedVersion = app.latest; }) : null;
+      if (app.updateAvailable && (force || app.latest !== s.appNotifiedVersion)) {
+        news.push({ name: 'app', send: function () { return notifyApp(app); }, done: function () { s.appNotifiedVersion = app.latest; } });
+      }
     }).catch(function (err) { result.appError = err.message; })
     .then(function () {
+      if (!show) return;
+      return news.reduce(function (p, n) {
+        return p.then(n.send).then(function () { n.done(); n.shown = true; result.notified.push(n.name); })
+          .catch(function (err) { result.notifyError = err.message; });
+      }, Promise.resolve());
+    })
+    .then(function () {
+      // Offline (e.g. just turned on): what was waiting keeps waiting.
+      var left = news.some(function (n) { return !n.shown; }) || (failed && since);
+      s.pendingSince = left ? s.pendingSince || new Date().toISOString() : null;
+      if (failed && params.powerOn) result.retry = true;
       saveSettings(s);
       return result;
     });

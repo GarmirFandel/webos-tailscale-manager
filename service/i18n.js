@@ -11,6 +11,8 @@ var LANGS = ['en', 'it', 'es', 'fr', 'de', 'pt', 'nl', 'pl'];
 
 var NOTIFY = {
   en: {
+    secTitle: 'Tailscale security update',
+    secText: 'Tailscale {installed} on this TV has known security vulnerabilities. Open Tailscale Manager to update to {latest}.',
     tsTitle: 'Tailscale update available',
     tsText: 'Tailscale {latest} is available (this TV has {installed}). Open Tailscale Manager to install it.',
     appTitle: 'Tailscale Manager update available',
@@ -18,6 +20,8 @@ var NOTIFY = {
     open: 'Open', later: 'Later'
   },
   it: {
+    secTitle: 'Aggiornamento di sicurezza di Tailscale',
+    secText: 'Tailscale {installed} su questa TV ha vulnerabilità di sicurezza note. Apri Tailscale Manager per aggiornare alla {latest}.',
     tsTitle: 'Aggiornamento di Tailscale disponibile',
     tsText: 'È disponibile Tailscale {latest} (su questa TV c\'è la {installed}). Apri Tailscale Manager per installarlo.',
     appTitle: 'Aggiornamento di Tailscale Manager disponibile',
@@ -25,6 +29,8 @@ var NOTIFY = {
     open: 'Apri', later: 'Più tardi'
   },
   es: {
+    secTitle: 'Actualización de seguridad de Tailscale',
+    secText: 'Tailscale {installed} en este televisor tiene vulnerabilidades de seguridad conocidas. Abre Tailscale Manager para actualizar a la {latest}.',
     tsTitle: 'Actualización de Tailscale disponible',
     tsText: 'Tailscale {latest} está disponible (este televisor tiene la {installed}). Abre Tailscale Manager para instalarla.',
     appTitle: 'Actualización de Tailscale Manager disponible',
@@ -32,6 +38,8 @@ var NOTIFY = {
     open: 'Abrir', later: 'Más tarde'
   },
   fr: {
+    secTitle: 'Mise à jour de sécurité de Tailscale',
+    secText: 'Tailscale {installed} sur ce téléviseur présente des failles de sécurité connues. Ouvrez Tailscale Manager pour passer à la {latest}.',
     tsTitle: 'Mise à jour de Tailscale disponible',
     tsText: 'Tailscale {latest} est disponible (ce téléviseur a la {installed}). Ouvrez Tailscale Manager pour l\'installer.',
     appTitle: 'Mise à jour de Tailscale Manager disponible',
@@ -39,6 +47,8 @@ var NOTIFY = {
     open: 'Ouvrir', later: 'Plus tard'
   },
   de: {
+    secTitle: 'Tailscale-Sicherheitsupdate',
+    secText: 'Tailscale {installed} auf diesem Fernseher hat bekannte Sicherheitslücken. Öffne Tailscale Manager, um auf {latest} zu aktualisieren.',
     tsTitle: 'Tailscale-Update verfügbar',
     tsText: 'Tailscale {latest} ist verfügbar (auf diesem Fernseher: {installed}). Öffne Tailscale Manager, um es zu installieren.',
     appTitle: 'Tailscale Manager-Update verfügbar',
@@ -46,6 +56,8 @@ var NOTIFY = {
     open: 'Öffnen', later: 'Später'
   },
   pt: {
+    secTitle: 'Atualização de segurança do Tailscale',
+    secText: 'O Tailscale {installed} nesta TV tem vulnerabilidades de segurança conhecidas. Abra o Tailscale Manager para atualizar para a {latest}.',
     tsTitle: 'Atualização do Tailscale disponível',
     tsText: 'O Tailscale {latest} está disponível (esta TV tem a {installed}). Abra o Tailscale Manager para instalá-lo.',
     appTitle: 'Atualização do Tailscale Manager disponível',
@@ -53,6 +65,8 @@ var NOTIFY = {
     open: 'Abrir', later: 'Mais tarde'
   },
   nl: {
+    secTitle: 'Beveiligingsupdate voor Tailscale',
+    secText: 'Tailscale {installed} op deze tv heeft bekende beveiligingslekken. Open Tailscale Manager om bij te werken naar {latest}.',
     tsTitle: 'Tailscale-update beschikbaar',
     tsText: 'Tailscale {latest} is beschikbaar (deze tv heeft {installed}). Open Tailscale Manager om het te installeren.',
     appTitle: 'Tailscale Manager-update beschikbaar',
@@ -60,6 +74,8 @@ var NOTIFY = {
     open: 'Openen', later: 'Later'
   },
   pl: {
+    secTitle: 'Aktualizacja zabezpieczeń Tailscale',
+    secText: 'Tailscale {installed} na tym telewizorze ma znane luki w zabezpieczeniach. Otwórz Tailscale Manager, aby zaktualizować do {latest}.',
     tsTitle: 'Dostępna aktualizacja Tailscale',
     tsText: 'Dostępny jest Tailscale {latest} (ten telewizor ma {installed}). Otwórz Tailscale Manager, aby go zainstalować.',
     appTitle: 'Dostępna aktualizacja Tailscale Manager',

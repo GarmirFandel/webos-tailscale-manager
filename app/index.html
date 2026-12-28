@@ -117,6 +117,7 @@
     <div class="overlay-box">
       <h2 id="version-confirm-title"></h2>
       <p id="version-confirm-text" class="danger-text"></p>
+      <p id="version-confirm-security" class="danger-text" hidden></p>
       <div id="version-confirm-buttons" class="overlay-buttons"></div>
     </div>
   </div>
@@ -129,6 +130,30 @@
       <div class="overlay-buttons">
         <button class="btn focusable" data-key="magicdns-cancel" data-action="close-overlay" data-default data-i18n>Cancel</button>
         <button class="btn btn-primary focusable" data-key="magicdns-confirm" data-action="magicdns-confirm" data-i18n>Turn on</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ping test -->
+  <div id="pingtest-overlay" class="overlay" hidden>
+    <div class="overlay-box overlay-wide">
+      <h2 id="pingtest-title"></h2>
+      <p id="pingtest-how" class="muted pingtest-how"></p>
+      <div id="pingtest-chart"></div>
+      <div id="pingtest-stats" class="stats"></div>
+      <div id="pingtest-buttons" class="overlay-buttons"></div>
+    </div>
+  </div>
+
+  <!-- Remove Tailscale from the TV -->
+  <div id="uninstall-overlay" class="overlay" hidden>
+    <div class="overlay-box">
+      <h2 data-i18n>Uninstall Tailscale?</h2>
+      <p class="muted" data-i18n>All accounts are logged out and Tailscale is deleted from this TV with its settings. This app stays: you can install Tailscale again from here.</p>
+      <p class="muted small" data-i18n>The TV may stay in the list of the Tailscale admin console: you can remove it there.</p>
+      <div class="overlay-buttons">
+        <button class="btn focusable" data-key="uninstall-cancel" data-action="close-overlay" data-default data-i18n>Cancel</button>
+        <button class="btn btn-danger focusable" data-key="uninstall-confirm" data-action="uninstall-confirm" data-i18n>Uninstall</button>
       </div>
     </div>
   </div>

@@ -6,6 +6,7 @@
 (function () {
   'use strict';
 
+  var PING_COUNT = 10;
   var POLL_MS = 5000;
   var POLL_FAST_MS = 2000;
   var HBCHANNEL_EXEC = 'luna://org.webosbrew.hbchannel.service/exec';
@@ -41,6 +42,8 @@
     peerFilter: loadPref('peerFilter', 'all'),
     // Last ping in the device detail: { id, pending } | { id, result } | { id, error }
     ping: null,
+    // Ping test: { id, name, results: [{ ms, how } | { lost: true }], running }
+    pingTest: null,
     showQr: false,
     // Tailscale Manager's own update check (Homebrew Channel repository)
     app: null,
@@ -151,6 +154,8 @@
     plus: 'M12 5 V19 M5 12 H19',
     check: 'M5 12 L10 17 L19 7',
     chevron: 'M9 5 L16 12 L9 19',
+    trash: 'M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16',
+    chart: 'M4 4 V20 H20 M7 15 L11 10 L14 13 L19 7',
     // Triangle with an exclamation mark (the dot: a zero-length line, round cap).
     warning: 'M12 3 L22 20 H2 Z M12 9 V14 M12 17 V17',
     back: 'M19 12 H5 M11 6 L5 12 L11 18',
@@ -162,7 +167,7 @@
     connect: 'power', disconnect: 'power', login: 'login',
     'exit-use': 'external', 'exit-stop': 'close', settings: 'settings',
     'check-updates': 'refresh', logout: 'logout', 'logout-confirm': 'logout',
-    'open-hbc': 'download', ping: 'pulse', qr: 'qr',
+    'open-hbc': 'download', uninstall: 'trash', 'uninstall-confirm': 'trash', ping: 'pulse', 'ping-test': 'chart', 'ping-again': 'refresh', qr: 'qr',
     'add-account': 'plus', reauth: 'refresh', recheck: 'check'
   };
 
@@ -364,6 +369,10 @@
     setHtml($('self-body'), html);
 
     var warnings = [];
+    var sec = state.update && state.update.security;
+    if (vulnerable(sec) && !notInstalled()) {
+      warnings.push(t('Tailscale {v} has known security vulnerabilities. Update to {latest}.', { v: state.update.installed, latest: state.update.latest }));
+    }
     if (st && st.self && !state.statusError && !notInstalled()) {
       if (st.self.keyExpiry) {
         var days = daysUntil(st.self.keyExpiry);
@@ -373,7 +382,7 @@
           warnings.push(t('The key of this TV expires in {n} days. Renew it, or turn off key expiry for this TV in the Tailscale admin console.', { n: Math.ceil(days) }));
         }
       }
-      (st.health || []).filter(function (h) { return !WEBOS_HEALTH.test(h); })
+      (st.health || []).filter(function (h) { return !WEBOS_HEALTH.test(h) && !(vulnerable(sec) && /security update/i.test(h)); })
         .slice(0, 2).forEach(function (h) { warnings.push(h); });
     }
     var warn = $('self-warn');
@@ -455,7 +464,8 @@
       var installed = (state.update && state.update.installed) || v.installed;
       html = v.versions.map(function (x, i) {
         var cur = x.version === installed;
-        var tags = (x.latest ? '<span class="tag tag-strong version-tag">' + esc(t('Latest')) + '</span>' : '');
+        var tags = (x.latest ? '<span class="tag tag-strong version-tag">' + esc(t('Latest')) + '</span>' : '') +
+          (vulnerable(x.security) ? '<span class="tag tag-bad version-tag">' + esc(t('Known vulnerability')) + '</span>' : '');
         return '<button class="toggle account focusable" data-key="version-' + esc(x.version) + '" data-action="pick-version" data-version="' +
           esc(x.version) + '"' + (root ? '' : ' disabled') + (cur || (!installed && i === 0) ? ' data-default' : '') +
           '>' + checkSlot(cur) + '<span class="toggle-text"><span class="toggle-label">Tailscale ' + esc(x.version) + tags + '</span>' +
@@ -481,6 +491,13 @@
     setHtml($('language-list'), rows.join(''));
   }
 
+  // `security` from the service: { known, vulnerable, ids, fixed }.
+  function vulnerable(security) { return !!(security && security.vulnerable); }
+
+  function bulletinList(ids) {
+    return ids.slice(0, 3).join(', ') + (ids.length > 3 ? ' +' + (ids.length - 3) : '');
+  }
+
   function renderVersionConfirm() {
     if (state.overlay !== 'version-confirm') return;
     var v = state.pickVersion;
@@ -490,6 +507,11 @@
     $('version-confirm-text').textContent = older
       ? t('Are you sure you want to install an older version? You will get a notification at the next Tailscale update.')
       : t('Tailscale is offline for a few seconds while it restarts.');
+    var chosen = ((state.versions && state.versions.versions) || []).filter(function (x) { return x.version === v; })[0];
+    var sec = chosen && chosen.security;
+    $('version-confirm-security').hidden = !vulnerable(sec);
+    $('version-confirm-security').textContent = vulnerable(sec)
+      ? t('Tailscale {v} has known security vulnerabilities ({ids}), fixed in {fixed}.', { v: v, ids: bulletinList(sec.ids), fixed: sec.fixed }) : '';
     setHtml($('version-confirm-buttons'),
       button('close-overlay', t('Cancel'), '', false, ' data-default') +
       button('install-version', t('Install {v}', { v: v }), older ? 'btn-danger' : 'btn-primary'));
@@ -540,7 +562,9 @@
     if (!notInstalled() && state.update && state.update.installed) {
       html += '<button class="toggle focusable" data-key="versions" data-action="versions"><span class="toggle-text">' +
         '<span class="toggle-label">' + esc(t('Tailscale version')) + '</span><span class="toggle-desc">' +
-        esc(t('{v} installed · choose another version', { v: state.update.installed })) + '</span></span>' + icon('chevron', 'chevron') + '</button>';
+        esc(t('{v} installed · choose another version', { v: state.update.installed })) + '</span>' +
+        (vulnerable(state.update.security) ? '<span class="toggle-desc bad">' + esc(t('Known vulnerability')) + '</span>' : '') +
+        '</span>' + icon('chevron', 'chevron') + '</button>';
     }
     if (s.bootStart !== null && s.bootStart !== undefined) {
       html += toggle('toggle-boot', t('Start with the TV'), t('Tailscale starts by itself when the TV turns on.'), s.bootStart, !root);
@@ -559,7 +583,7 @@
 
     var buttons = '<div class="check-row">' + button('check-updates', t('Check for updates'), '', state.busy) +
       '<span class="last-check">' + esc(t('Last check')) + ': ' + esc(s.lastCheck ? timeAgo(s.lastCheck) : t('Never')) + '</span></div>';
-    if (state.app && state.app.updateAvailable) buttons += button('open-hbc', 'Homebrew Channel');
+    if (state.update && state.update.installed) buttons += button('uninstall', t('Uninstall Tailscale'), 'btn-danger', !root);
     setHtml($('settings-buttons'), buttons);
 
     setHtml($('settings-info'), (state.actionError ? '<p class="error">' + esc(state.actionError) + '</p>' : '') + '<p class="legal">' + esc(t('Unofficial app, not affiliated with Tailscale Inc. Tailscale is a registered trademark of Tailscale Inc.')) + '</p>');
@@ -726,6 +750,7 @@
     if (pinging) state.pending = { key: 'ping', label: t('Pinging…') };
     buttons += button('ping', t('Ping'), '', !p.online || !!state.statusError || pinging);
     if (pinging) state.pending = null;
+    buttons += button('ping-test', t('Ping test'), '', !p.online || !!state.statusError || pinging);
     buttons += button('qr', state.showQr ? t('Hide QR code') : t('QR code'), '', !ip);
     buttons += button('close-overlay', t('Close'), '', false, p.exitNodeOption ? '' : ' data-default');
     setHtml($('peer-buttons'), buttons);
@@ -736,9 +761,108 @@
     if (!pg || pg.id !== p.id || pg.pending) return '';
     if (pg.error) return '<p class="ping error">' + esc(t('Ping failed: {e}', { e: pg.error })) + '</p>';
     var r = pg.result;
-    var how = r.endpoint ? t('direct ({addr})', { addr: r.endpoint })
+    return '<p class="ping">' + esc(t('Ping: {ms} ms · {how}', { ms: r.latencyMs, how: pathText(r) })) + '</p>';
+  }
+
+  function pathText(r) {
+    return r.endpoint ? t('direct ({addr})', { addr: r.endpoint })
       : r.derp ? t('relayed via DERP {r}', { r: r.derp.toUpperCase() }) : t('relayed via DERP');
-    return '<p class="ping">' + esc(t('Ping: {ms} ms · {how}', { ms: r.latencyMs, how: how })) + '</p>';
+  }
+
+  // --- Ping test: PING_COUNT pings, one a second, with chart and statistics ---
+
+  function pingStats(results) {
+    var ms = results.filter(function (r) { return !r.lost; }).map(function (r) { return r.ms; });
+    var jitter = 0;
+    for (var i = 1; i < ms.length; i++) jitter += Math.abs(ms[i] - ms[i - 1]);
+    return {
+      sent: results.length,
+      lost: results.length - ms.length,
+      min: Math.min.apply(null, ms),
+      max: Math.max.apply(null, ms),
+      avg: ms.reduce(function (a, b) { return a + b; }, 0) / ms.length,
+      // Average change from one ping to the next.
+      jitter: ms.length > 1 ? jitter / (ms.length - 1) : null,
+      any: ms.length > 0
+    };
+  }
+
+  function msText(v) {
+    return v === null ? '—' : (Math.round(v * 10) / 10).toLocaleString(I18N.lang) + ' ms';
+  }
+
+  // From zero, so that a few ms of difference look like a few ms.
+  function pingChart(results) {
+    var W = 1000, H = 330, left = 100, right = 24, top = 20, bottom = 44;
+    var s = pingStats(results);
+    var steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
+    var step = steps.filter(function (x) { return x * 4 >= (s.any ? s.max : 0) * 1.05; })[0] || 5000;
+    var x = function (i) { return left + 30 + i * (W - left - right - 60) / (PING_COUNT - 1); };
+    var y = function (v) { return H - bottom - Math.min(v / (step * 4), 1) * (H - top - bottom); };
+    var svg = '';
+    for (var g = 0; g <= 4; g++) {
+      svg += '<path class="grid" d="M' + left + ' ' + y(g * step) + ' H' + (W - right) + '"/>' +
+        '<text x="' + (left - 14) + '" y="' + (y(g * step) + 7) + '" text-anchor="end">' + g * step + ' ms</text>';
+    }
+    for (var n = 0; n < PING_COUNT; n++) svg += '<text x="' + x(n) + '" y="' + (H - 10) + '" text-anchor="middle">' + (n + 1) + '</text>';
+    var line = '', dots = '';
+    results.forEach(function (r, i) {
+      if (r.lost) {
+        var b = y(0) - 14;
+        dots += '<path class="lost" d="M' + (x(i) - 8) + ' ' + (b - 8) + ' l16 16 m0 -16 l-16 16"/>';
+        return;
+      }
+      line += (line && !results[i - 1].lost ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(r.ms).toFixed(1) + ' ';
+      dots += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(r.ms).toFixed(1) + '" r="6"/>';
+    });
+    return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '">' + svg + (line ? '<path class="line" d="' + line + '"/>' : '') + dots + '</svg>';
+  }
+
+  function renderPingTest() {
+    if (state.overlay !== 'ping-test' || !state.pingTest) return;
+    var pt = state.pingTest;
+    var s = pingStats(pt.results);
+    $('pingtest-title').textContent = t('Ping test') + ' · ' + pt.name;
+    // The last answer's path, and whether it changed during the test.
+    var hows = [];
+    pt.results.forEach(function (r) { if (r.how && hows[hows.length - 1] !== r.how) hows.push(r.how); });
+    var direct = pt.results.length && pt.results[pt.results.length - 1].direct;
+    setHtml($('pingtest-how'), pt.running
+      ? spinner() + esc(t('Ping {n} of {total}', { n: Math.min(pt.results.length + 1, PING_COUNT), total: PING_COUNT }))
+      : hows.length ? '<span class="dot' + (direct ? ' on' : ' relay') + '"></span>' + esc(hows.slice(-2).join(' → ')) : esc(t('No answer from this device.')));
+    setHtml($('pingtest-chart'), pingChart(pt.results));
+    var v = function (x) { return s.any ? msText(x) : '—'; };
+    setHtml($('pingtest-stats'), [
+      [t('Average'), v(s.avg)], [t('Minimum'), v(s.min)], [t('Maximum'), v(s.max)],
+      [t('Jitter'), v(s.jitter)], [t('Lost'), s.lost + ' / ' + s.sent, s.lost > 0]
+    ].map(function (c) {
+      return '<div class="stat"><span class="stat-value' + (c[2] ? ' bad' : '') + '">' + esc(c[1]) + '</span><span class="stat-label">' + esc(c[0]) + '</span></div>';
+    }).join(''));
+    setHtml($('pingtest-buttons'), button('ping-again', t('Run again'), '', pt.running) +
+      button('close-overlay', t('Close'), '', false, ' data-default'));
+  }
+
+  function runPingTest(p) {
+    var pt = state.pingTest = { id: p.id, name: p.hostName, results: [], running: true };
+    var ip = ipv4(p) || ipv6(p);
+    var current = function () { return state.pingTest === pt && state.overlay === 'ping-test'; };
+    function next() {
+      // Closed, or started again: this run is over.
+      if (!current()) { pt.running = false; return; }
+      var at = Date.now();
+      return Luna.service('ping', { ip: ip }).then(function (r) {
+        pt.results.push({ ms: r.latencyMs, how: pathText(r), direct: !!r.endpoint });
+      }, function () { pt.results.push({ lost: true }); }).then(function () {
+        if (pt.results.length >= PING_COUNT) {
+          pt.running = false;
+          if (current()) render();
+          return;
+        }
+        if (current()) render();
+        return delay(Math.max(0, 1000 - (Date.now() - at))).then(next);
+      });
+    }
+    return next();
   }
 
   // QR code as an SVG path, regenerated only when the URL changes.
@@ -765,7 +889,10 @@
     var job = state.job || { state: 'running', stepT: ['Starting…', {}] };
     var running = job.state === 'running';
     var installing = job.installing;
-    $('update-title').textContent = job.state === 'error'
+    var removing = job.kind === 'uninstall';
+    $('update-title').textContent = removing
+      ? (job.state === 'error' ? t('Uninstall failed') : job.state === 'done' ? t('Tailscale uninstalled') : t('Uninstalling Tailscale'))
+      : job.state === 'error'
       ? (installing ? t('Installation failed') : t('Update failed'))
       : (installing ? t('Installing Tailscale') : t('Updating Tailscale')) + (job.version ? ' ' + job.version : '');
     // The service sends English texts with their key (stepT, errorT).
@@ -776,7 +903,7 @@
     var hasBar = running && typeof job.progress === 'number';
     $('update-progress').hidden = !hasBar;
     if (hasBar) $('update-bar').style.width = Math.round(job.progress * 100) + '%';
-    $('update-note').hidden = !running;
+    $('update-note').hidden = !running || removing;
     setHtml($('update-buttons'), running ? '' : button('close-overlay', t('Close'), 'btn-primary', false, ' data-default'));
   }
 
@@ -797,6 +924,9 @@
     renderLanguage();
     $('language-overlay').hidden = state.overlay !== 'language';
     $('magicdns-overlay').hidden = state.overlay !== 'magicdns';
+    renderPingTest();
+    $('pingtest-overlay').hidden = state.overlay !== 'ping-test';
+    $('uninstall-overlay').hidden = state.overlay !== 'uninstall';
     $('versions-overlay').hidden = state.overlay !== 'versions';
     $('version-confirm-overlay').hidden = state.overlay !== 'version-confirm';
     $('switch-overlay').hidden = state.overlay !== 'switch-account';
@@ -848,7 +978,7 @@
   function openOverlay(name, extra) {
     var key = document.activeElement && document.activeElement.getAttribute('data-key');
     // Settings and accounts stay underneath what they open.
-    if (/^(settings|accounts|versions|language)$/.test(state.overlay || '')) state.stack.push({ overlay: state.overlay, focusKey: key });
+    if (/^(settings|accounts|versions|language|peer)$/.test(state.overlay || '')) state.stack.push({ overlay: state.overlay, focusKey: key });
     else { state.stack = []; state.returnFocusKey = key; }
     state.overlay = name;
     if (name === 'login') state.loginSawUrl = false;
@@ -1209,6 +1339,30 @@
         .then(function (res) { state.ping = { id: id, result: res }; })
         .catch(function (err) { state.ping = { id: id, error: err.message }; })
         .then(function () { render('ping'); });
+    },
+    'ping-test': function () {
+      var p = findPeer(state.detailId);
+      if (!p) return;
+      openOverlay('ping-test', { pingTest: { id: p.id, name: p.hostName, results: [], running: true } });
+      return runPingTest(p);
+    },
+    'ping-again': function () {
+      var p = findPeer(state.pingTest.id);
+      if (!p) return;
+      var run = runPingTest(p);
+      render('close-overlay');
+      return run;
+    },
+    uninstall: function () { openOverlay('uninstall'); },
+    'uninstall-confirm': function () {
+      state.job = { state: 'running', kind: 'uninstall', stepT: ['Starting…', {}] };
+      state.overlay = null;
+      state.stack = [];
+      openOverlay('update');
+      return Luna.service('uninstall').then(pollJob).catch(function (err) {
+        state.job = { state: 'error', kind: 'uninstall', error: err.message };
+        render();
+      });
     },
     qr: function () { state.showQr = !state.showQr; render('qr'); },
     install: function () { return startJob(true); },

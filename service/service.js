@@ -22,6 +22,7 @@ try { updater.ensureInitScript(); } catch (e) { console.error('boot script: ' + 
 var checker = require('./checker');
 var i18n = require('./i18n');
 var magicdns = require('./magicdns');
+var security = require('./security');
 
 var service = new Service(pkg.name);
 
@@ -332,9 +333,21 @@ register('logout', function () {
 // --- Install / update ---
 
 // Installed vs latest stable version ({force:true} skips the 30 min cache).
-register('checkUpdate', function (params) {
-  return updater.checkUpdate(!!params.force);
-});
+// `security`: { known, vulnerable, ids, fixed } for the installed version.
+function checkUpdate(force) {
+  return Promise.all([
+    updater.checkUpdate(force),
+    security.bulletins(force),
+    localApi('GET', 'status').catch(function () { return {}; })
+  ]).then(function (r) {
+    var out = Object.assign({}, r[0]);
+    var urgent = !!(r[2].ClientVersion && r[2].ClientVersion.UrgentSecurityUpdate);
+    out.security = security.assess(out.installed, r[1], !!out.installed && out.updateAvailable && urgent);
+    return out;
+  });
+}
+
+register('checkUpdate', function (params) { return checkUpdate(!!params.force); });
 
 // Starts installing/updating to the latest stable version in the
 // background; poll updateStatus for progress.
@@ -349,8 +362,51 @@ register('startUpdate', function (params) {
 
 // Stable versions offered for installation ({force:true} skips the cache).
 register('listVersions', function (params) {
-  return updater.listVersions(!!params.force);
+  return Promise.all([updater.listVersions(!!params.force), security.bulletins(false)]).then(function (r) {
+    return Object.assign({}, r[0], {
+      versions: r[0].versions.map(function (v) { return Object.assign({ security: security.assess(v.version, r[1]) }, v); })
+    });
+  });
 });
+
+// Removes Tailscale from the TV; poll updateStatus for progress.
+register('uninstall', function () {
+  var logout = function () {
+    return magicdns.disable().catch(function () { /* it lets go by itself */ }).then(logoutAll);
+  };
+  return updater.uninstall(holdService, logout).then(function (job) { return { job: job }; });
+});
+
+function until(check, ms) {
+  var end = Date.now() + ms;
+  function loop() {
+    return check().then(function (ok) {
+      if (ok || Date.now() > end) return;
+      return new Promise(function (r) { setTimeout(r, 500); }).then(loop);
+    });
+  }
+  return loop();
+}
+
+// Each account has its own device in its tailnet: switch to it and log out.
+// Resolves to how many failed.
+function logoutAll() {
+  return localApi('GET', 'profiles/').then(function (list) {
+    var failed = 0;
+    return (list || []).filter(function (p) { return p.ID; }).reduce(function (done, p) {
+      return done.then(function () { return localApi('POST', 'profiles/' + p.ID); })
+        .then(function () {
+          return until(function () {
+            return Promise.all([localApi('GET', 'profiles/current'), localApi('GET', 'status')]).then(function (r) {
+              return r[0] && r[0].ID === p.ID && r[1].BackendState !== 'NoState' && r[1].BackendState !== 'Starting';
+            });
+          }, 10000);
+        })
+        .then(function () { return localApi('POST', 'logout', undefined, 20000); })
+        .catch(function () { failed++; });
+    }, Promise.resolve()).then(function () { return failed; });
+  });
+}
 
 register('updateStatus', function () {
   return { job: updater.getJob() };
@@ -363,10 +419,11 @@ register('startDaemon', function () {
 
 // --- Background update check ---
 
-// Called hourly by the boot script; checks at most once a day and shows a
-// TV notification once per new version. {force:true} checks and notifies now;
-// {test:true} shows the notification even without an update ({test:"app"}
-// the one for Tailscale Manager).
+// Called hourly by the boot script; checks at most once a day. What it finds
+// is notified, once, when the script says that the TV was turned on
+// ({powerOn:true}). {force:true} checks and notifies now; {test:true} shows
+// the notification even without an update ({test:"app"} the one for Tailscale
+// Manager, {test:"security"} the one for a vulnerable version).
 // Latest Tailscale Manager in the Homebrew Channel repository ({force:true}
 // skips the 6 h cache).
 register('checkAppUpdate', function (params) {
@@ -374,7 +431,7 @@ register('checkAppUpdate', function (params) {
 });
 
 register('backgroundCheck', function (params) {
-  return checker.backgroundCheck(updater.checkUpdate, !!params.force, params.test);
+  return checker.backgroundCheck(checkUpdate, params);
 });
 
 // { notify, lastCheck, scheduled, bootStart (null if Tailscale is missing) }

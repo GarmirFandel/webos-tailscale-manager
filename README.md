@@ -11,10 +11,12 @@ An app for **rooted** LG webOS TVs to install and control
 - 📱 **QR code login:** scan it with your phone to add the TV to your tailnet.
 - 👥 **Multiple accounts:** manage all your accounts and switch between them as you wish.
 - 🔄 **Easy updates:** update Tailscale with one button, straight from the official Tailscale site. Downloads are verified, and the previous version is restored if the new one does not start.
-- 🔔 **TV notifications:** know when a new version of Tailscale is out.
+- 🔔 **TV notifications:** know when a new version of Tailscale is out, when you turn on the TV.
+- 🛡️ **Known vulnerabilities:** see which Tailscale versions have security issues, from Tailscale's own bulletins.
 - ⏪ **Version rollback:** go back to an older Tailscale version if necessary.
+- 🗑️ **Clean uninstall:** remove Tailscale, its accounts and its data from the TV with one button.
 - 🌍 **Exit nodes:** route the TV's internet traffic through another device, or through Mullvad with Tailscale's add-on.
-- 🖥️ **Your devices at a glance:** see who is online, their addresses (also as a QR code), and whether the connection is direct or relayed. You can ping them too.
+- 🖥️ **Your devices at a glance:** see who is online, their addresses (also as a QR code), and whether the connection is direct or relayed. You can ping them too, or run a 10-ping test with chart and statistics.
 - 🏷️ **Device name:** choose how the TV appears in your tailnet.
 - ⚡ **Start on boot:** Tailscale starts by itself when you turn on the TV.
 - ⚠️ **Warnings on screen:** Tailscale problems and an expiring device key show up on the main screen.
@@ -106,7 +108,9 @@ The service also links `/var/lib/webosbrew/init.d/tailscale-manager` to
 `service/update-check.sh`, a small boot script that asks the service every
 hour to check for updates. The
 service contacts `pkgs.tailscale.com` at most once a day and notifies each
-new version once, with a button that opens the app. It also checks this
+new version once, with a button that opens the app. Notifications wait for
+the next time the TV is turned on (boot, or back from standby), so they do not
+interrupt what you are watching; after three days they show anyway. It also checks this
 app's Homebrew Channel repository and notifies a new Tailscale Manager once,
 with a button that opens Homebrew Channel. Turn both off in the app's
 settings ("Update notifications"). "Start with the TV" in the settings
@@ -115,14 +119,27 @@ install script, it switches its executable bit, since Homebrew Channel runs
 only executable scripts); the choice survives app updates. After the app is
 uninstalled the loop stops and both links point nowhere, so Homebrew Channel
 skips them: the Tailscale binaries stay, but no longer start with the TV
-(run the install script again to bring that back). To show the notification now
+(run the install script again to bring that back). To remove Tailscale too, use
+"Uninstall Tailscale" in the settings before uninstalling the app: it logs out
+every account and deletes the binaries, `/var/lib/tailscale` and the boot link. To show the notification now
 (for testing), run this on the TV:
 
 ```sh
 luna-send -n 1 luna://com.github.garmirfandel.tailscale.service/backgroundCheck '{"test":true}'
 ```
 
-(`'{"test":"app"}'` shows the one for Tailscale Manager.)
+(`'{"test":"app"}'` shows the one for Tailscale Manager, `'{"test":"security"}'`
+the one for a vulnerable version.)
+
+Known vulnerabilities come from Tailscale's [security
+bulletins](https://tailscale.com/security-bulletins) feed, read at most twice a
+day: a version is marked when a bulletin was fixed in a later one. Bulletins
+that name no client version, or are about software that does not run on a TV
+(Kubernetes operator, macOS, Windows...), are left out. For the installed
+version the app also uses the "urgent security update" flag that Tailscale's
+servers send. If the feed cannot be read, nothing is marked. A mark does not
+mean that the TV is exposed: many bulletins are about features it may not use,
+such as Tailscale SSH.
 
 webOS keeps `/etc` read-only, so Tailscale cannot set the TV's DNS and
 MagicDNS names do not resolve on their own. "MagicDNS (experimental)" in the
@@ -172,7 +189,7 @@ To work on the layout in a desktop browser, serve the `app/` folder (for example
 `python -m http.server` inside `app/`). Without the webOS bridge, `js/mock.js`
 provides fake data (add `?mock=missing` to the URL to simulate a TV without
 Tailscale, `?mock=noroot` for a service without root access, `?mock=warn`
-for warnings on the TV's card, or `?mock=appupdate` for a newer app).
+for warnings on the TV's card, `?mock=vuln` for a vulnerable version, or `?mock=appupdate` for a newer app).
 
 To test the rollback of a failed Tailscale update on the TV, create
 `/var/lib/tailscale-manager/simulate-start-failure` before starting an install
