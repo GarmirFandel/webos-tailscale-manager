@@ -95,6 +95,8 @@ function httpsGet(url, file, onProgress, redirects) {
     var opts = require('url').parse(url);
     // GitHub's API refuses requests without a User-Agent.
     opts.headers = { 'User-Agent': 'tailscale-manager' };
+    // Node 8 offers a single curve by default, which tailscale.com refuses.
+    opts.ecdhCurve = 'auto';
     var host = opts.hostname;
     var req = https.get(opts, function (res) {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
