@@ -17,6 +17,8 @@
   var jobStart = 0;
   var selfName = 'living-room-tv';
   var jobTarget = '1.108.0';
+  var removing = false;
+  var pings = 0;
   var notifyOn = true;
   var bootOn = true;
   var profiles = [
@@ -35,9 +37,19 @@
 
   function jobRunning() { return jobStart && Date.now() - jobStart < JOB_MS; }
 
+  // Like the service: vulnerable before 1.104.4 (?mock=vuln: the installed one too).
+  function secOf(v) {
+    var old = !!v && (Number(v.split('.')[1]) < 104 || (/mock=vuln/.test(location.search) && v === '1.106.6'));
+    return { known: true, vulnerable: old, ids: old ? ['TS-2026-014', 'TS-2026-015', 'TS-2026-016', 'TS-2026-017'] : [], fixed: old ? '1.108.0' : '' };
+  }
+
   function mockJob() {
     if (!jobStart) return { state: 'idle' };
     var t = (Date.now() - jobStart) / JOB_MS;
+    if (removing) {
+      if (t >= 1) { installed = null; return { state: 'done', kind: 'uninstall', stepT: ['Tailscale was removed from this TV.', {}] }; }
+      return { state: 'running', kind: 'uninstall', progress: null, stepT: [t < 0.5 ? 'Logging out the accounts…' : 'Removing Tailscale…', {}] };
+    }
     var v = jobTarget;
     if (t >= 1) { installed = v; return { state: 'done', stepT: ['Tailscale {v} is installed', { v: v }], version: v }; }
     if (t < 0.6) return { state: 'running', stepT: ['Downloading Tailscale {v}…', { v: v }], progress: t / 0.6, version: v };
@@ -120,8 +132,11 @@
         else if (method === 'addProfile') { loggedOut = true; loginStarted = true; resolve({ returnValue: true }); }
         else if (method === 'ping') {
           setTimeout(function () {
+            // The relayed one: uneven, and now and then lost.
+            var i = pings++ % 10;
+            if (params.ip === '100.64.0.8' && i === 5) { resolve({ returnValue: false, errorText: 'no answer from the device' }); return; }
             resolve(params.ip === '100.64.0.8'
-              ? { returnValue: true, latencyMs: 38.4, endpoint: '', derp: 'fra' }
+              ? { returnValue: true, latencyMs: [38.4, 38.9, 43.2, 95.8, 37.6, 0, 91.4, 40.5, 37.2, 38.1][i], endpoint: '', derp: 'fra' }
               : { returnValue: true, latencyMs: 4.2, endpoint: '192.168.1.20:41641', derp: '' });
           }, 600);
           return;
@@ -129,9 +144,11 @@
         else if (method === 'checkAppUpdate') resolve({ returnValue: true, installed: APP_VERSION, latest: appLatest, updateAvailable: appLatest !== APP_VERSION });
         else if (method === 'checkUpdate') resolve({
           returnValue: true, root: rooted, installed: rooted ? installed : null, latest: '1.108.0', arch: 'arm64',
-          updateAvailable: !!installed && installed !== '1.108.0'
+          updateAvailable: !!installed && installed !== '1.108.0',
+          security: secOf(installed)
         });
-        else if (method === 'startUpdate') { jobTarget = params.version || '1.108.0'; jobStart = Date.now(); resolve({ returnValue: true, job: mockJob() }); }
+        else if (method === 'startUpdate') { removing = false; jobTarget = params.version || '1.108.0'; jobStart = Date.now(); resolve({ returnValue: true, job: mockJob() }); }
+        else if (method === 'uninstall') { removing = true; jobStart = Date.now(); resolve({ returnValue: true, job: mockJob() }); }
         else if (method === 'listVersions') resolve({
           returnValue: true, installed: installed, latest: '1.108.0',
           versions: [
@@ -140,7 +157,7 @@
             { version: '1.104.7', date: '2026-10-15T10:00:00Z', latest: false },
             { version: '1.102.3', date: '2026-09-02T10:00:00Z', latest: false },
             { version: '1.100.4', date: '2026-07-28T10:00:00Z', latest: false }
-          ]
+          ].map(function (v) { v.security = secOf(v.version); return v; })
         });
         else if (method === 'updateStatus') resolve({ returnValue: true, job: mockJob() });
         else if (method === 'status' && (!installed || jobRunning())) resolve({ returnValue: false, errorText: 'tailscaled is not running' });

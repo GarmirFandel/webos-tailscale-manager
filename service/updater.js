@@ -592,7 +592,49 @@ function getJob() {
   }
 }
 
+// Removes Tailscale from the TV: logs its accounts out (logoutAll, best
+// effort: resolves to the number that failed), then deletes the programs,
+// their data and the boot script. The app itself stays.
+var STATE_DIR = '/var/lib/tailscale';
+function uninstall(hold, logoutAll) {
+  if (job.state === 'running') return Promise.resolve(job);
+  if (process.getuid() !== 0) return Promise.reject(new Error('The service needs root access to change settings'));
+  job = Object.assign(step('Logging out the accounts…'), { state: 'running', kind: 'uninstall', progress: null, startedAt: new Date().toISOString() });
+  saveJob();
+  var release = hold ? hold() : function () {};
+  var failed = 0;
+  Promise.resolve().then(logoutAll).catch(function () { return 1; }).then(function (n) {
+    failed = n;
+    setJob(step('Stopping Tailscale…'));
+    return stopDaemon();
+  }).then(daemonPids).then(function (pids) {
+    if (pids.length) throw tError('Tailscale does not stop; restart the TV and try again', {});
+    setJob(step('Removing Tailscale…'));
+    // Network interface and firewall rules left by the daemon.
+    return probe(path.join(BIN_DIR, 'tailscaled'), ['--cleanup']);
+  }).then(function () {
+    if (lstat(INIT_SCRIPT)) fs.unlinkSync(INIT_SCRIPT);
+    BINARIES.forEach(function (b) {
+      var f = path.join(BIN_DIR, b);
+      if (lstat(f)) fs.unlinkSync(f);
+    });
+    writeBootOff(false); // a new installation starts with the TV again
+    [SOCKET_PATH, DAEMON_LOG].forEach(function (f) { if (lstat(f)) fs.unlinkSync(f); });
+    return rmrf(STATE_DIR);
+  }).then(function () {
+    setJob(Object.assign(failed
+      ? step('Tailscale was removed, but the TV could not log out everywhere: remove it in the Tailscale admin console too.')
+      : step('Tailscale was removed from this TV.'), { state: 'done' }));
+  }, function (err) {
+    setJob({ state: 'error', error: err && err.message ? err.message : String(err), errorT: (err && err.t) || null });
+  }).then(release);
+  return Promise.resolve(job);
+}
+
 module.exports = {
+  httpsGet: httpsGet,
+  compareVersions: compareVersions,
+  uninstall: uninstall,
   listVersions: listVersions,
   ensureInitScript: ensureInitScript,
   getBootStart: getBootStart,

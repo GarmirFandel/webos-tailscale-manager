@@ -1,16 +1,59 @@
 #!/bin/sh
-# Tailscale Manager: hourly trigger for the daily update check.
+# Tailscale Manager: background loop for the daily update check.
 # Linked from /var/lib/webosbrew/init.d/tailscale-manager by the app.
+#
+# The service checks at most once a day, but shows its notifications only
+# when the TV is turned on ({"powerOn":true}): at boot, or back from standby.
+# "update-check.sh now" (started by the app, while somebody uses the TV)
+# does not count as turning it on.
 SERVICE_ID=com.github.garmirfandel.tailscale.service
 SERVICE_DIR=/media/developer/apps/usr/palm/services/$SERVICE_ID
 PIDFILE=/tmp/tailscale-manager-checker.pid
 if [ ! -d "$SERVICE_DIR" ]; then exit 0; fi
 if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then exit 0; fi
+
+sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$SERVICE_DIR/package.json" > /tmp/tailscale-manager-checker.version
+
+check() { luna-send -n 1 -w 120000 luna://$SERVICE_ID/backgroundCheck "$1" 2>/dev/null; }
+
+# on | off | nothing (a webOS without this method)
+screen() {
+  case "$(luna-send -n 1 -w 5000 luna://com.webos.service.tvpower/power/getPowerState '{}' 2>/dev/null)" in
+    *Standby*|*Suspend*|*"Power Off"*) echo off ;;
+    *'"state"'*) echo on ;;
+  esac
+}
+
+# The network may need a while: try again when the service asks to.
+turned_on() {
+  for wait in 20 60 120; do
+    sleep $wait
+    case "$(check '{"powerOn":true}')" in *'"retry":true'*) ;; *) return ;; esac
+  done
+}
+
 (
-  sleep 120
+  was=on
+  if [ "$1" != now ]; then
+    sleep 40
+    if [ "$(screen)" = off ]; then was=off; else turned_on; fi
+  fi
+  loops=0
+  last=$(date +%s)
   while [ -d "$SERVICE_DIR" ]; do
-    luna-send -n 1 -w 120000 luna://$SERVICE_ID/backgroundCheck '{}'
-    sleep 3600
+    sleep 30
+    # sleep stands still in standby, the clock does not.
+    now=$(date +%s); gap=$((now - last))
+    is=$(screen)
+    if [ "$is" = off ]; then
+      was=off
+    elif [ $was = off ] || [ $gap -gt 300 ]; then
+      was=on
+      turned_on
+    fi
+    last=$(date +%s)
+    loops=$((loops + 1))
+    if [ $((loops % 120)) = 0 ]; then check '{}' >/dev/null; fi
   done
 ) </dev/null >/dev/null 2>&1 &
 echo $! > "$PIDFILE"

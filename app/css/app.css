@@ -500,3 +500,26 @@ h1, h2 { margin: 0; font-weight: 600; }
   word-break: break-all;
   margin: 24px 0;
 }
+
+/* --- Known vulnerabilities --- */
+.toggle-desc.bad, .stat-value.bad { color: var(--bad); }
+.tag-bad { color: #ff8a8a; border-color: #5a2a2a; background: #2a1717; }
+
+/* --- Ping test --- */
+.pingtest-how .dot { display: inline-block; vertical-align: 1px; }
+.pingtest-how .dot.relay { background: var(--warn); }
+.chart { display: block; width: 100%; margin-top: 20px; }
+.chart text { fill: var(--muted); font-size: 20px; }
+.chart .grid { stroke: var(--border); stroke-width: 1.5; }
+.chart .line { fill: none; stroke: #6ea8fe; stroke-width: 4; stroke-linejoin: round; }
+.chart circle { fill: #6ea8fe; }
+.chart .lost { fill: none; stroke: var(--bad); stroke-width: 4; stroke-linecap: round; }
+.stats { display: flex; margin-top: 20px; }
+.stat { flex: 1; text-align: center; }
+.stat-value { display: block; font-size: 32px; font-weight: 600; }
+.stat-label { display: block; margin-top: 4px; font-size: 21px; color: var(--muted); }
+
+/* --- Device panel: up to five buttons, on two rows in the longer languages --- */
+#peer-overlay .overlay-wide { width: 1400px; }
+#peer-buttons { flex-wrap: wrap; margin-top: 20px; }
+#peer-buttons .btn { margin: 16px 16px 0 0; padding-left: 22px; padding-right: 22px; }
