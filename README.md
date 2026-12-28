@@ -23,8 +23,16 @@ An app for **rooted** LG webOS TVs to install and control
 > Unofficial project, not affiliated with or endorsed by Tailscale Inc. or LG.
 > Tailscale is a registered trademark of Tailscale Inc.
 
-**Status: working, tested on webOS 6 (LG, arm64).** Feedback from other
-models and webOS versions is welcome.
+## Tested TVs
+
+| TV | Model | webOS | Tested by |
+|---|---|---|---|
+| LG C1 | OLED55C15LA | webOS 6 (6.5.3) | Author |
+| LG B5 | OLED48B56LA | webOS 25 (10.3.1) | User report |
+
+Does it work on yours? Open an
+[issue](https://github.com/GarmirFandel/webos-tailscale-manager/issues) with
+the model and the webOS version, and it will be added here.
 
 ## Screenshots
 
@@ -38,7 +46,7 @@ Taken on a real TV, with example data.
 
 ## Requirements
 
-- Rooted LG TV with [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel), webOS 5 or later (tested on webOS 6)
+- Rooted LG TV with [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel), webOS 5 or later (see [Tested TVs](#tested-tvs))
 - webOS 3.x and 4.x are not supported: their Node.js (0.12) and web engine
   (Chromium 38/53) are too old for this app. The
   [install script](https://github.com/GarmirFandel/webos-tailscale) works there.
