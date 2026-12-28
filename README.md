@@ -124,10 +124,19 @@ luna-send -n 1 luna://com.github.garmirfandel.tailscale.service/backgroundCheck 
 
 (`'{"test":"app"}'` shows the one for Tailscale Manager.)
 
-Subnet routes and Tailscale DNS are deliberately left out: webOS keeps
-`/etc` read-only, so Tailscale cannot set the TV's DNS, and accepting a
-subnet route that covers the TV's own home network cuts the TV off from it
-until a reboot (the route cannot be removed without policy routing).
+webOS keeps `/etc` read-only, so Tailscale cannot set the TV's DNS and
+MagicDNS names do not resolve on their own. "MagicDNS (experimental)" in the
+settings, off by default, works around it: the TV's DNS requests are
+redirected in memory (iptables) to `service/magicdns-proxy.js`, which sends
+`*.ts.net` names to Tailscale and everything else to the TV's own DNS.
+`service/magicdns.sh` watches it and removes the redirect as soon as it
+stops answering; after three failures, or if the TV reboots within 10
+minutes of turning it on, the feature turns itself off. Use full names
+(`nas.example.ts.net`), not short ones. Tested on webOS 6 only.
+
+Subnet routes are deliberately left out: accepting a subnet route that
+covers the TV's own home network cuts the TV off from it until a reboot
+(the route cannot be removed without policy routing).
 
 Exit nodes work even though the TV kernel (4.4) lacks policy routing:
 `tailscaled` binds its own sockets to the physical interface. LAN access

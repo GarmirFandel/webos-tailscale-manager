@@ -121,6 +121,18 @@
     </div>
   </div>
 
+  <!-- Turn on MagicDNS (experimental) -->
+  <div id="magicdns-overlay" class="overlay" hidden>
+    <div class="overlay-box">
+      <h2 data-i18n>Turn on MagicDNS?</h2>
+      <p class="muted" data-i18n>This feature is experimental: the TV's DNS requests will go through Tailscale Manager. It turns itself off if it stops working. If the TV's apps no longer reach the internet, turn it off here.</p>
+      <div class="overlay-buttons">
+        <button class="btn focusable" data-key="magicdns-cancel" data-action="close-overlay" data-default data-i18n>Cancel</button>
+        <button class="btn btn-primary focusable" data-key="magicdns-confirm" data-action="magicdns-confirm" data-i18n>Turn on</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Name of the TV in the tailnet -->
   <div id="name-overlay" class="overlay" hidden>
     <div class="overlay-box">

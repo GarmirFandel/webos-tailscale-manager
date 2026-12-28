@@ -167,5 +167,17 @@ I18N.add('nl', {
   "Checking the version…": "Versie controleren…",
   "Tailscale is up to date": "Tailscale is up-to-date",
   "The installation was interrupted; try again": "De installatie is onderbroken; probeer het opnieuw",
-  "Tailscale {v} is installed": "Tailscale {v} is geïnstalleerd"
+  "Tailscale {v} is installed": "Tailscale {v} is geïnstalleerd",
+  "MagicDNS (experimental)": "MagicDNS (experimenteel)",
+  "Open your devices by name in the TV's apps, e.g. {name}.": "Open je apparaten op naam in de apps van de tv, bijv. {name}.",
+  "Turn on MagicDNS?": "MagicDNS inschakelen?",
+  "This feature is experimental: the TV's DNS requests will go through Tailscale Manager. It turns itself off if it stops working. If the TV's apps no longer reach the internet, turn it off here.": "Deze functie is experimenteel: de DNS-verzoeken van de tv lopen dan via Tailscale Manager. Werkt ze niet meer, dan schakelt ze zichzelf uit. Als de apps van de tv geen internet meer hebben, schakel haar dan hier uit.",
+  "Turn on": "Inschakelen",
+  "Checking names and internet…": "Namen en internet controleren…",
+  "Turned off by itself: it kept stopping.": "Heeft zichzelf uitgeschakeld: het werd steeds onderbroken.",
+  "Turned off: the TV restarted shortly after it was turned on.": "Uitgeschakeld: de tv is kort na het inschakelen opnieuw gestart.",
+  "Connect Tailscale before turning on MagicDNS.": "Verbind Tailscale voordat je MagicDNS inschakelt.",
+  "MagicDNS is turned off in the Tailscale admin console.": "MagicDNS is uitgeschakeld in de Tailscale-beheerconsole.",
+  "This TV handles DNS in a different way: MagicDNS cannot be turned on.": "Deze tv verwerkt DNS op een andere manier: MagicDNS kan niet worden ingeschakeld.",
+  "MagicDNS did not work on this TV, so it was turned off again.": "MagicDNS werkte niet op deze tv en is daarom weer uitgeschakeld."
 });

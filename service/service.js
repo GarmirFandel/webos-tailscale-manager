@@ -21,6 +21,7 @@ var updater = require('./updater');
 try { updater.ensureInitScript(); } catch (e) { console.error('boot script: ' + e.message); }
 var checker = require('./checker');
 var i18n = require('./i18n');
+var magicdns = require('./magicdns');
 
 var service = new Service(pkg.name);
 
@@ -380,6 +381,7 @@ register('backgroundCheck', function (params) {
 register('getSettings', function () {
   var s = checker.getSettings();
   s.bootStart = updater.getBootStart();
+  s.magicDns = magicdns.getState();
   return s;
 });
 
@@ -394,7 +396,23 @@ register('setSettings', function (params) {
   return s;
 });
 
+// {on: bool}: the other devices' MagicDNS names in the TV's apps
+// (experimental). Turning it on fails, and changes nothing, unless names and
+// internet work afterwards.
+register('setMagicDns', function (params) {
+  if (typeof params.on !== 'boolean') throw new Error('"on" must be a boolean');
+  if (process.getuid() !== 0) throw new Error('The service needs root access to change settings');
+  var release = holdService();
+  var done = function () { release(); };
+  var p = params.on
+    ? localApi('GET', 'status').then(magicdns.enable)
+    : magicdns.disable();
+  p.then(done, done);
+  return p.then(function (state) { return { magicDns: state }; });
+});
+
 checker.ensureInstalled();
+try { magicdns.ensureRunning(); } catch (e) { console.error('magicdns: ' + e.message); }
 
 // Keeps this service process alive (webos-service exits it after a few idle
 // seconds) until the returned function is called.

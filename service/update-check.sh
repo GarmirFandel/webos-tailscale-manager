@@ -5,6 +5,8 @@ SERVICE_ID=com.github.garmirfandel.tailscale.service
 SERVICE_DIR=/media/developer/apps/usr/palm/services/$SERVICE_ID
 PIDFILE=/tmp/tailscale-manager-checker.pid
 if [ ! -d "$SERVICE_DIR" ]; then exit 0; fi
+# MagicDNS names, if turned on in the app (it checks that itself).
+sh "$SERVICE_DIR/magicdns.sh" </dev/null >/dev/null 2>&1 &
 if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then exit 0; fi
 (
   sleep 120

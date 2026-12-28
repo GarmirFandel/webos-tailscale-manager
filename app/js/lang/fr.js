@@ -167,5 +167,17 @@ I18N.add('fr', {
   "Checking the version…": "Vérification de la version…",
   "Tailscale is up to date": "Tailscale est à jour",
   "The installation was interrupted; try again": "L'installation a été interrompue ; réessayez",
-  "Tailscale {v} is installed": "Tailscale {v} est installé"
+  "Tailscale {v} is installed": "Tailscale {v} est installé",
+  "MagicDNS (experimental)": "MagicDNS (expérimental)",
+  "Open your devices by name in the TV's apps, e.g. {name}.": "Ouvrez vos appareils par leur nom dans les applications du téléviseur, p. ex. {name}.",
+  "Turn on MagicDNS?": "Activer MagicDNS ?",
+  "This feature is experimental: the TV's DNS requests will go through Tailscale Manager. It turns itself off if it stops working. If the TV's apps no longer reach the internet, turn it off here.": "Cette fonction est expérimentale : les requêtes DNS du téléviseur passeront par Tailscale Manager. Si elle cesse de fonctionner, elle se désactive d'elle-même. Si les applications du téléviseur n'accèdent plus à internet, désactivez-la ici.",
+  "Turn on": "Activer",
+  "Checking names and internet…": "Vérification des noms et d'internet…",
+  "Turned off by itself: it kept stopping.": "S'est désactivé de lui-même : il s'interrompait sans cesse.",
+  "Turned off: the TV restarted shortly after it was turned on.": "Désactivé : le téléviseur a redémarré peu après l'activation.",
+  "Connect Tailscale before turning on MagicDNS.": "Connectez Tailscale avant d'activer MagicDNS.",
+  "MagicDNS is turned off in the Tailscale admin console.": "MagicDNS est désactivé dans la console d'administration de Tailscale.",
+  "This TV handles DNS in a different way: MagicDNS cannot be turned on.": "Ce téléviseur gère le DNS autrement : MagicDNS ne peut pas être activé.",
+  "MagicDNS did not work on this TV, so it was turned off again.": "MagicDNS n'a pas fonctionné sur ce téléviseur, il a donc été désactivé."
 });

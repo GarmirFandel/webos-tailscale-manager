@@ -19,6 +19,8 @@
   var jobTarget = '1.108.0';
   var notifyOn = true;
   var bootOn = true;
+  // ?mock=dnsfail: MagicDNS cannot be turned on.
+  var magicOn = false;
   var profiles = [
     { id: 'a1', name: 'alice@example.com', displayName: 'Alice', tailnet: 'example.github' },
     { id: 'b2', name: 'work@example.org', displayName: 'Work', tailnet: 'example.org' }
@@ -102,7 +104,15 @@
         else if (method === 'login') { loginStarted = true; resolve({ returnValue: true }); }
         else if (method === 'setExitNode') { setTimeout(function () { exitNodeId = params.id; }, 2000); resolve({ returnValue: true }); }
         else if (method === 'exec') { rooted = true; resolve({ returnValue: true }); }
-        else if (method === 'getSettings') resolve({ returnValue: true, notify: notifyOn, lastCheck: null, scheduled: true, bootStart: installed ? bootOn : null, language: langSetting });
+        else if (method === 'getSettings') resolve({ returnValue: true, notify: notifyOn, lastCheck: null, scheduled: true, bootStart: installed ? bootOn : null, language: langSetting, magicDns: { on: magicOn, error: '' } });
+        else if (method === 'setMagicDns') {
+          setTimeout(function () {
+            if (params.on && /mock=dnsfail/.test(location.search)) { resolve({ returnValue: false, errorText: 'MagicDNS did not work on this TV, so it was turned off again.' }); return; }
+            magicOn = params.on;
+            resolve({ returnValue: true, magicDns: { on: magicOn, error: '' } });
+          }, 2000);
+          return;
+        }
         else if (method === 'setSettings') {
           if (params.language) langSetting = params.language;
           if (typeof params.notify === 'boolean') notifyOn = params.notify;

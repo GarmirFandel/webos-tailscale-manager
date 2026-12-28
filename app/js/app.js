@@ -495,6 +495,26 @@
       button('install-version', t('Install {v}', { v: v }), older ? 'btn-danger' : 'btn-primary'));
   }
 
+  // Why MagicDNS turned itself off (codes from service/magicdns.sh).
+  var MAGICDNS_ERRORS = {
+    restart: 'Turned off: the TV restarted shortly after it was turned on.',
+    stopped: 'Turned off by itself: it kept stopping.',
+    unsupported: 'This TV handles DNS in a different way: MagicDNS cannot be turned on.'
+  };
+
+  // A device of this tailnet, to show what the names look like.
+  function exampleName() {
+    var peers = state.status && !state.statusError ? state.status.peers : [];
+    var p = peers.filter(function (x) { return x.dnsName && !x.mullvad; })[0];
+    return p ? p.dnsName : 'nas.example.ts.net';
+  }
+
+  function setMagicDns(on) {
+    return runPending({ key: 'toggle-magicdns', label: on ? t('Checking names and internet…') : t('Please wait…') }, function () {
+      return Luna.service('setMagicDns', { on: on }).catch(function (err) { throw new Error(t(err.message)); });
+    }).then(function () { render('toggle-magicdns'); });
+  }
+
   function renderSettings() {
     if (state.overlay !== 'settings') return;
     var root = isRoot() && !state.busy;
@@ -524,6 +544,14 @@
     }
     if (s.bootStart !== null && s.bootStart !== undefined) {
       html += toggle('toggle-boot', t('Start with the TV'), t('Tailscale starts by itself when the TV turns on.'), s.bootStart, !root);
+    }
+    if (s.magicDns && !notInstalled()) {
+      var mdns = s.magicDns;
+      var mdnsBusy = isPending('toggle-magicdns');
+      html += toggle('toggle-magicdns', t('MagicDNS (experimental)'),
+        mdnsBusy ? state.pending.label : mdns.error && !mdns.on ? t(MAGICDNS_ERRORS[mdns.error] || MAGICDNS_ERRORS.stopped)
+          : t("Open your devices by name in the TV's apps, e.g. {name}.", { name: exampleName() }),
+        mdns.on, !root && !mdnsBusy, !!mdns.error && !mdns.on && !mdnsBusy);
     }
     html += toggle('toggle-notify', t('Update notifications'),
       t('A TV notification when Tailscale or this app has a new version.'), s.notify, !root);
@@ -768,6 +796,7 @@
     renderVersionConfirm();
     renderLanguage();
     $('language-overlay').hidden = state.overlay !== 'language';
+    $('magicdns-overlay').hidden = state.overlay !== 'magicdns';
     $('versions-overlay').hidden = state.overlay !== 'versions';
     $('version-confirm-overlay').hidden = state.overlay !== 'version-confirm';
     $('switch-overlay').hidden = state.overlay !== 'switch-account';
@@ -1193,6 +1222,11 @@
       return runAction(function () { return Luna.service('setSettings', { bootStart: on }); })
         .then(function () { render('toggle-boot'); });
     },
+    'toggle-magicdns': function () {
+      if (state.settings && state.settings.magicDns && state.settings.magicDns.on) return setMagicDns(false);
+      openOverlay('magicdns');
+    },
+    'magicdns-confirm': function () { closeOverlay(); return setMagicDns(true); },
     update: function () { return startJob(false); },
     'start-daemon': function () {
       return runAction(function () { return Luna.service('startDaemon'); })
