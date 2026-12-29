@@ -121,7 +121,7 @@
           if (typeof params.bootStart === 'boolean') bootOn = params.bootStart;
           resolve({ returnValue: true, notify: notifyOn, bootStart: bootOn, language: langSetting });
         }
-        else if (method === 'getName') resolve({ returnValue: true, name: '', current: selfName, suggested: 'lg-oled55c15la' });
+        else if (method === 'getName') resolve({ returnValue: true, name: selfName, current: selfName, suggested: selfName || 'lg-oled55c15la' });
         // Like the TV: the new name shows up a few seconds later.
         else if (method === 'setName') { setTimeout(function () { selfName = params.name; }, 3000); resolve({ returnValue: true, name: params.name }); }
         else if (method === 'profiles') resolve({
