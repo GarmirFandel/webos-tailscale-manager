@@ -25,28 +25,6 @@ An app for **rooted** LG webOS TVs to install and control
 > Unofficial project, not affiliated with or endorsed by Tailscale Inc. or LG.
 > Tailscale is a registered trademark of Tailscale Inc.
 
-## Tested TVs
-
-| TV | Model | webOS | Tested by |
-|---|---|---|---|
-| LG C1 | OLED55C15LA | webOS 6 (6.5.3) | Author |
-| LG B5 | OLED48B56LA | webOS 25 (10.3.1) | User report |
-| LG LB65 (2026, Full HD) | 43LB6500PSB | webOS 26 (11.2.0) | User report |
-
-Does it work on yours? Open an
-[issue](https://github.com/GarmirFandel/webos-tailscale-manager/issues) with
-the model and the webOS version, and it will be added here.
-
-## Screenshots
-
-Taken on a real TV, with example data.
-
-| | |
-|---|---|
-| ![Login with a QR code](screenshots/login.png) Login with a QR code | ![Device details](screenshots/peer.png) Device details, exit node, ping |
-| ![Ping test](screenshots/ping-test.png) Ping test, with chart and statistics | ![Tailscale version](screenshots/versions.png) Choosing a Tailscale version, with known vulnerabilities |
-| ![Accounts](screenshots/accounts.png) Accounts | ![Settings](screenshots/settings.png) Settings |
-
 ## Requirements
 
 - Rooted LG TV with [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel), webOS 5 or later (see [Tested TVs](#tested-tvs))
@@ -83,6 +61,28 @@ login and the app's settings are kept.
 
 Each release is also on the [releases page](https://github.com/GarmirFandel/webos-tailscale-manager/releases)
 as an `.ipk` file.
+
+## Tested TVs
+
+| TV | Model | webOS | Tested by |
+|---|---|---|---|
+| LG C1 | OLED55C15LA | webOS 6 (6.5.3) | Author |
+| LG B5 | OLED48B56LA | webOS 25 (10.3.1) | User report |
+| LG LB65 (2026, Full HD) | 43LB6500PSB | webOS 26 (11.2.0) | User report |
+
+Does it work on yours? Open an
+[issue](https://github.com/GarmirFandel/webos-tailscale-manager/issues) with
+the model and the webOS version, and it will be added here.
+
+## Screenshots
+
+Taken on a real TV, with example data.
+
+| | |
+|---|---|
+| ![Login with a QR code](screenshots/login.png) Login with a QR code | ![Device details](screenshots/peer.png) Device details, exit node, ping |
+| ![Ping test](screenshots/ping-test.png) Ping test, with chart and statistics | ![Tailscale version](screenshots/versions.png) Choosing a Tailscale version, with known vulnerabilities |
+| ![Accounts](screenshots/accounts.png) Accounts | ![Settings](screenshots/settings.png) Settings |
 
 ## How it works
 
