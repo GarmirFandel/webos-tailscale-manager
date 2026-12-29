@@ -53,14 +53,16 @@
       if (el === cur) return;
       var b = el.getBoundingClientRect();
       var bcx = b.left + b.width / 2, bcy = b.top + b.height / 2;
-      var gap, offset;
+      var gap, offset, aside;
       switch (dir) {
-        case 'left':  if (b.right > a.left + 2) return;  gap = a.left - b.right;  offset = Math.abs(bcy - acy); break;
-        case 'right': if (b.left < a.right - 2) return;  gap = b.left - a.right;  offset = Math.abs(bcy - acy); break;
-        case 'up':    if (b.bottom > a.top + 2) return;  gap = a.top - b.bottom;  offset = Math.abs(bcx - acx); break;
-        case 'down':  if (b.top < a.bottom - 2) return;  gap = b.top - a.bottom;  offset = Math.abs(bcx - acx); break;
+        case 'left':  if (b.right > a.left + 2) return;  gap = a.left - b.right;  offset = Math.abs(bcy - acy); aside = Math.max(b.top - a.bottom, a.top - b.bottom, 0); break;
+        case 'right': if (b.left < a.right - 2) return;  gap = b.left - a.right;  offset = Math.abs(bcy - acy); aside = Math.max(b.top - a.bottom, a.top - b.bottom, 0); break;
+        case 'up':    if (b.bottom > a.top + 2) return;  gap = a.top - b.bottom;  offset = Math.abs(bcx - acx); aside = Math.max(b.left - a.right, a.left - b.right, 0); break;
+        case 'down':  if (b.top < a.bottom - 2) return;  gap = b.top - a.bottom;  offset = Math.abs(bcx - acx); aside = Math.max(b.left - a.right, a.left - b.right, 0); break;
       }
-      var score = gap + offset * 2;
+      // What is in line, even in part, comes first (a wide button under a
+      // small one is not skipped), then the nearest; the centres decide between equals.
+      var score = (aside ? 10000 : 0) + gap + aside * 2 + offset * 0.05;
       if (score < bestScore) { bestScore = score; best = el; }
     });
 

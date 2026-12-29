@@ -31,7 +31,7 @@
   // ?mock=warn: a health warning and a key about to expire.
   var warn = /mock=warn/.test(location.search);
   // ?mock=appupdate: a newer Tailscale Manager in the repository.
-  var APP_VERSION = '1.2.1';
+  var APP_VERSION = '1.2.2';
   var appLatest = /mock=appupdate/.test(location.search) ? '1.9.0' : APP_VERSION;
   // ?mock=noroot simulates the service without root (as after an app update).
   var rooted = !/mock=noroot/.test(location.search);
@@ -53,7 +53,12 @@
       return { state: 'running', kind: 'uninstall', progress: null, stepT: [t < 0.5 ? 'Logging out the accounts…' : 'Removing Tailscale…', {}] };
     }
     var v = jobTarget;
-    if (t >= 1) { installed = v; return { state: 'done', stepT: ['Tailscale {v} is installed', { v: v }], version: v }; }
+    if (t >= 1) {
+      // A new installation has no account yet.
+      if (!installed) { loggedOut = true; profiles = []; currentProfile = ''; }
+      installed = v;
+      return { state: 'done', stepT: ['Tailscale {v} is installed', { v: v }], version: v };
+    }
     if (t < 0.6) return { state: 'running', stepT: ['Downloading Tailscale {v}…', { v: v }], progress: t / 0.6, version: v };
     return { state: 'running', stepT: [t < 0.8 ? 'Verifying the download…' : 'Starting Tailscale…', {}], progress: null, version: v };
   }

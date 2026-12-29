@@ -1,6 +1,6 @@
 {
   "name": "webos-tailscale-manager",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "license": "MIT",
   "private": true,
   "description": "Unofficial Tailscale manager app for rooted LG webOS TVs",
