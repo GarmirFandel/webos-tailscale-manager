@@ -53,7 +53,7 @@ An app for **rooted** LG webOS TVs to install and control
    ```sh
    luna-send -n 1 luna://com.webos.applicationManager/launch '{"id":"org.webosbrew.hbchannel","params":{"launchMode":"addRepository","url":"https://raw.githubusercontent.com/GarmirFandel/webos-tailscale-manager/hbchannel-repo/apps.json"}}'
    ```
-   On the TV the right dialog box will appear with the link already filled in.
+   On the TV will appear the dialog box with the link already filled in.
    This avoids having to type the repository link with the onscreen keyboard.
 
 3. Go back to the list of apps, **Tailscale Manager** should appear. Open it and press install.
@@ -61,7 +61,7 @@ An app for **rooted** LG webOS TVs to install and control
    update of the app). If that fails, choose **Grant root access**.
 5. Open Tailscale Manager, choose **Install Tailscale**, and follow the steps to login into your Tailscale account and add the TV to your Tailnet.
 
-If you want to install the app manually, on the [releases page](https://github.com/GarmirFandel/webos-tailscale-manager/releases)
+> If you want to install the app manually, on the [releases page](https://github.com/GarmirFandel/webos-tailscale-manager/releases)
 find the latest release and download and install the `.ipk` file.
 
 ## Tested TVs
@@ -78,8 +78,6 @@ the model and the webOS version, and it will be added here.
 
 ## Screenshots
 
-| | |
-|---|---|
 | ![Login with a QR code](screenshots/login.png) Login with a QR code | ![Device details](screenshots/peer.png) Device details, exit node, ping |
 | ![Ping test](screenshots/ping-test.png) Ping test, with chart and statistics | ![Tailscale version](screenshots/versions.png) Choosing a Tailscale version, with known vulnerabilities |
 | ![Accounts](screenshots/accounts.png) Accounts | ![Settings](screenshots/settings.png) Settings |
