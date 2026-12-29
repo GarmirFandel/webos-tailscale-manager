@@ -21,7 +21,7 @@
   var pings = 0;
   var notifyOn = true;
   var bootOn = true;
-  // ?mock=dnsfail: MagicDNS cannot be turned on.
+  // ?mock=dnsfail: MagicDNS cannot be turned on; ?mock=nomagicdns: off in the admin console.
   var magicOn = false;
   var profiles = [
     { id: 'a1', name: 'alice@example.com', displayName: 'Alice', tailnet: 'example.github' },
@@ -176,7 +176,7 @@
           backendState: loggedOut ? 'NeedsLogin' : (running ? 'Running' : 'Stopped'),
           authURL: loggedOut && loginStarted ? 'https://login.tailscale.com/a/0123456789abcd' : '',
           version: '1.106.6-mock',
-          tailnet: { name: (profiles.filter(function (p) { return p.id === currentProfile; })[0] || {}).tailnet || '', magicDNSSuffix: 'example.ts.net' },
+          tailnet: { name: (profiles.filter(function (p) { return p.id === currentProfile; })[0] || {}).tailnet || '', magicDNSSuffix: 'example.ts.net', magicDNS: !/mock=nomagicdns/.test(location.search) },
           self: peer(selfName, 'linux', '100.101.102.103', true, 0,
             warn ? { keyExpiry: new Date(Date.now() + 5 * 86400000).toISOString() } : {}),
           peers: peers(),

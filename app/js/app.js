@@ -574,10 +574,12 @@
     if (s.magicDns && !notInstalled()) {
       var mdns = s.magicDns;
       var mdnsBusy = isPending('toggle-magicdns');
+      // Off for the whole tailnet: nothing to turn on here.
+      var mdnsOff = !!state.status && !state.statusError && state.status.tailnet.magicDNS === false;
       html += toggle('toggle-magicdns', t('MagicDNS (experimental)'),
-        mdnsBusy ? state.pending.label : mdns.error && !mdns.on ? t(MAGICDNS_ERRORS[mdns.error] || MAGICDNS_ERRORS.stopped)
+        mdnsBusy ? state.pending.label : mdnsOff ? t('MagicDNS is turned off in the Tailscale admin console.') : mdns.error && !mdns.on ? t(MAGICDNS_ERRORS[mdns.error] || MAGICDNS_ERRORS.stopped)
           : t("Open your devices by name in the TV's apps, e.g. {name}.", { name: exampleName() }),
-        mdns.on, !root && !mdnsBusy, !!mdns.error && !mdns.on && !mdnsBusy);
+        mdns.on, (!root || (mdnsOff && !mdns.on)) && !mdnsBusy, (mdnsOff || (!!mdns.error && !mdns.on)) && !mdnsBusy);
     }
     setHtml($('settings-toggles'), html);
 

@@ -126,7 +126,9 @@ function summarizeStatus(st) {
     backendState: st.BackendState,
     authURL: st.AuthURL || '',
     version: st.Version || '',
-    tailnet: { name: tailnet.Name || '', magicDNSSuffix: tailnet.MagicDNSSuffix || '' },
+    tailnet: { name: tailnet.Name || '', magicDNSSuffix: tailnet.MagicDNSSuffix || '',
+      // null: not known (not connected)
+      magicDNS: st.CurrentTailnet ? !!tailnet.MagicDNSEnabled : null },
     self: summarizeNode(st.Self),
     peers: peers,
     exitNodeId: exitNode ? exitNode.id : '',
