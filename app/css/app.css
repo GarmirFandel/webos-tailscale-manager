@@ -275,6 +275,10 @@ h1, h2 { margin: 0; font-weight: 600; }
 /* Uninstall goes on its own line below. */
 #settings-buttons { flex-direction: column; align-items: flex-start; }
 #settings-buttons > .btn { margin: 16px 0 0; }
+/* Everything on one screen, without scrolling. */
+#settings-overlay .overlay-box { max-height: 1020px; }
+#settings-overlay .toggle { padding-top: 11px; padding-bottom: 11px; }
+#settings-overlay .overlay-buttons { margin-top: 24px; }
 .check-row .last-check { margin-left: 28px; font-size: 22px; color: var(--muted); }
 .actions-row { display: flex; }
 .actions-row .btn { flex: 1; text-align: center; }
@@ -505,7 +509,7 @@ h1, h2 { margin: 0; font-weight: 600; }
 }
 
 /* --- Known vulnerabilities --- */
-.toggle-desc.bad, .stat-value.bad { color: var(--bad); }
+.stat-value.bad { color: var(--bad); }
 .tag-bad { color: #ff8a8a; border-color: #5a2a2a; background: #2a1717; }
 
 /* --- Ping test --- */

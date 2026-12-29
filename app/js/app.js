@@ -560,9 +560,10 @@
       '</span></span>' + icon('chevron', 'chevron') + '</button>';
     if (!notInstalled() && state.update && state.update.installed) {
       html += '<button class="toggle focusable" data-key="versions" data-action="versions"><span class="toggle-text">' +
-        '<span class="toggle-label">' + esc(t('Tailscale version')) + '</span><span class="toggle-desc">' +
+        '<span class="toggle-label">' + esc(t('Tailscale version')) +
+        (vulnerable(state.update.security) ? '<span class="tag tag-bad version-tag">' + esc(t('Known vulnerability')) + '</span>' : '') +
+        '</span><span class="toggle-desc">' +
         esc(t('{v} installed · choose another version', { v: state.update.installed })) + '</span>' +
-        (vulnerable(state.update.security) ? '<span class="toggle-desc bad">' + esc(t('Known vulnerability')) + '</span>' : '') +
         '</span>' + icon('chevron', 'chevron') + '</button>';
     }
     if (s.bootStart !== null && s.bootStart !== undefined) {
