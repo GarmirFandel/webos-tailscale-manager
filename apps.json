@@ -12,21 +12,21 @@
       "id": "com.github.garmirfandel.tailscale",
       "title": "Tailscale Manager",
       "iconUri": "https://raw.githubusercontent.com/GarmirFandel/webos-tailscale-manager/main/assets/icon160.png",
-      "manifestUrl": "https://github.com/GarmirFandel/webos-tailscale-manager/releases/download/v1.2.1/manifest.json",
+      "manifestUrl": "https://github.com/GarmirFandel/webos-tailscale-manager/releases/download/v1.2.2/manifest.json",
       "manifest": {
         "id": "com.github.garmirfandel.tailscale",
-        "version": "1.2.1",
+        "version": "1.2.2",
         "type": "web",
         "title": "Tailscale Manager",
         "appDescription": "Unofficial manager for Tailscale on rooted LG TVs: status, devices, exit node, login, install and updates. Not affiliated with Tailscale Inc. Tailscale is a registered trademark of Tailscale Inc.",
         "iconUri": "https://raw.githubusercontent.com/GarmirFandel/webos-tailscale-manager/main/assets/icon160.png",
         "sourceUrl": "https://github.com/GarmirFandel/webos-tailscale-manager",
         "rootRequired": true,
-        "ipkUrl": "https://github.com/GarmirFandel/webos-tailscale-manager/releases/download/v1.2.1/com.github.garmirfandel.tailscale_1.2.1_all.ipk",
+        "ipkUrl": "https://github.com/GarmirFandel/webos-tailscale-manager/releases/download/v1.2.2/com.github.garmirfandel.tailscale_1.2.2_all.ipk",
         "ipkHash": {
-          "sha256": "e3a9a1670988a39a04edf018143f4938444532ccf8daae7bd2d1245ba59318a8"
+          "sha256": "e834d2e1ff4582554a30964d5fe301aaf1ba0ca0b4b63867b46fbaf00864d00c"
         },
-        "ipkSize": 71778
+        "ipkSize": 71946
       },
       "pool": "main",
       "category": "utility",
