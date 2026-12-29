@@ -568,6 +568,8 @@
     if (s.bootStart !== null && s.bootStart !== undefined) {
       html += toggle('toggle-boot', t('Start with the TV'), t('Tailscale starts by itself when the TV turns on.'), s.bootStart, !root);
     }
+    html += toggle('toggle-notify', t('Update notifications'),
+      t('A TV notification when Tailscale or this app has a new version.'), s.notify, !root);
     if (s.magicDns && !notInstalled()) {
       var mdns = s.magicDns;
       var mdnsBusy = isPending('toggle-magicdns');
@@ -576,8 +578,6 @@
           : t("Open your devices by name in the TV's apps, e.g. {name}.", { name: exampleName() }),
         mdns.on, !root && !mdnsBusy, !!mdns.error && !mdns.on && !mdnsBusy);
     }
-    html += toggle('toggle-notify', t('Update notifications'),
-      t('A TV notification when Tailscale or this app has a new version.'), s.notify, !root);
     setHtml($('settings-toggles'), html);
 
     var buttons = '<div class="check-row">' + button('check-updates', t('Check for updates'), '', state.busy) +
