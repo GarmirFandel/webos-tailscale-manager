@@ -64,7 +64,7 @@
     updateAt: 0,
     // Install/update job from the service: { state, step, progress, error, version }
     job: null,
-    // Service settings: { notify, lastCheck, scheduled }
+    // Service settings: { notify, scheduled, bootStart, language }
     settings: null,
     // Root access being requested (true at launch until the automatic
     // attempt is over): a quiet note instead of the warning banner.
@@ -165,9 +165,9 @@
     install: 'download', update: 'download', 'start-daemon': 'play',
     connect: 'power', disconnect: 'power', login: 'login',
     'exit-use': 'external', 'exit-stop': 'close', settings: 'settings',
-    'check-updates': 'refresh', logout: 'logout', 'logout-confirm': 'logout',
-    'open-hbc': 'download', ping: 'pulse', 'ping-test': 'chart', 'ping-again': 'refresh', qr: 'qr',
-    'add-account': 'plus', reauth: 'refresh', recheck: 'check'
+    logout: 'logout', 'logout-confirm': 'logout',
+    'open-hbc': 'external', ping: 'pulse', 'ping-test': 'chart', 'ping-again': 'refresh', qr: 'qr',
+    'add-account': 'plus', reauth: 'refresh'
   };
 
   function icon(name, cls) {
@@ -583,12 +583,20 @@
     }
     setHtml($('settings-toggles'), html);
 
-    var buttons = '<div class="check-row">' + button('check-updates', t('Check for updates'), '', state.busy) +
-      '<span class="last-check">' + esc(t('Last check')) + ': ' + esc(s.lastCheck ? timeAgo(s.lastCheck) : t('Never')) + '</span></div>';
+    var buttons = '';
     if (state.update && state.update.installed) buttons += button('uninstall', t('Uninstall Tailscale'), 'btn-danger', !root);
     setHtml($('settings-buttons'), buttons);
 
     setHtml($('settings-info'), (state.actionError ? '<p class="error">' + esc(state.actionError) + '</p>' : '') + '<p class="legal">' + esc(t('Unofficial app, not affiliated with Tailscale Inc. Tailscale is a registered trademark of Tailscale Inc.')) + '</p>');
+  }
+
+  // `ok` null: the last check failed.
+  function checkRow(key, ok, failed) {
+    var checking = isPending(key);
+    return '<div class="actions-row uptodate"><span class="uptodate-text">' +
+      (checking ? spinner() + esc(state.pending.label) : ok ? icon('check') + esc(ok) : esc(failed)) + '</span>' +
+      '<button class="btn square-btn focusable" data-key="' + key + '" data-action="' + key + '" aria-label="' + esc(t('Check for updates')) + '"' +
+      (state.busy && !checking ? ' disabled' : '') + '>' + icon('refresh') + '</button></div>';
   }
 
   function renderActions() {
@@ -601,20 +609,18 @@
              !(state.job && state.job.state === 'running')) {
       html += button('start-daemon', t('Start Tailscale'), 'btn-primary', !root);
     }
-    // Always there once the check answered: Update, or "up to date" (which checks again).
-    if (state.update && state.update.updateAvailable) {
-      html += button('update', t('Update to {v}', { v: state.update.latest }), 'btn-primary', !root);
-    } else if (state.update && !state.update.error && state.update.installed && state.update.latest && !notInstalled()) {
-      var checking = isPending('recheck');
-      html += '<div class="actions-row uptodate"><span class="uptodate-text">' +
-        (checking ? spinner() + esc(state.pending.label) : icon('check') + esc(t('Tailscale is up to date'))) + '</span>' +
-        '<button class="btn square-btn focusable" data-key="recheck" data-action="recheck" aria-label="' + esc(t('Check for updates')) + '"' +
-        (state.busy && !checking ? ' disabled' : '') + '>' + icon('refresh') + '</button></div>';
+    // One row for Tailscale, one for this app: the update, or "up to date" with
+    // a small button to check again (also after a check that failed).
+    var u = state.update;
+    if (u && u.updateAvailable) {
+      html += button('update', t('Update to {v}', { v: u.latest }), 'btn-primary', !root);
+    } else if (u && !notInstalled() && (u.installed || (u.error && state.status && !state.statusError))) {
+      html += checkRow('recheck', !u.error && u.latest ? t('Tailscale is up to date') : null, t('Tailscale: check failed'));
     }
+    var a = state.app;
+    if (a && a.updateAvailable) html += button('open-hbc', t('Update app to {v}', { v: a.latest }));
+    else if (a) html += checkRow('recheck-app', a.latest ? t('App is up to date') : null, t('App: check failed'));
     if (state.status && !state.statusError && state.status.exitNodeId) html += button('exit-stop', t('Stop using exit node'), '', !w);
-    if (state.app && state.app.updateAvailable) {
-      html += button('open-hbc', t('Get Tailscale Manager {v}', { v: state.app.latest }));
-    }
     setHtml($('actions'), html);
 
     var err = $('error');
@@ -1066,7 +1072,7 @@
   function loadAppUpdate(force) {
     return Luna.service('checkAppUpdate', { force: !!force })
       .then(function (res) { state.app = res; })
-      .catch(function () { /* offline or no repository: nothing to show */ });
+      .catch(function (err) { state.app = { error: err.message }; });
   }
 
   function updateDue() {
@@ -1155,6 +1161,21 @@
   }
 
   // --- Actions ---
+
+  // The small button of an "up to date" row; the focus ends on what `next` says
+  // (the update button, if it took the row's place).
+  function checkNow(key, load, next) {
+    if (state.pending) return;
+    state.pending = { key: key, label: t('Checking…') };
+    state.busy = true;
+    state.actionError = null;
+    render();
+    return load(true).then(function () {
+      state.busy = false;
+      state.pending = null;
+      render(next());
+    });
+  }
 
   function runAction(fn) {
     state.busy = true;
@@ -1306,20 +1327,11 @@
       });
     },
     login: function () { openName('login'); },
-    recheck: function () { return ACTIONS['check-updates']('recheck'); },
-    'check-updates': function (el) {
-      if (state.pending) return;
-      var key = el === 'recheck' ? 'recheck' : 'check-updates';
-      state.pending = { key: key, label: t('Checking…') };
-      state.busy = true;
-      state.actionError = null;
-      render();
-      return refresh(true).then(function () {
-        state.busy = false;
-        state.pending = null;
-        // From "up to date": a newer version replaced it with Update.
-        render(key === 'recheck' && state.update && state.update.updateAvailable ? 'update' : key);
-      });
+    recheck: function () {
+      return checkNow('recheck', loadUpdate, function () { return state.update && state.update.updateAvailable ? 'update' : 'recheck'; });
+    },
+    'recheck-app': function () {
+      return checkNow('recheck-app', loadAppUpdate, function () { return state.app && state.app.updateAvailable ? 'open-hbc' : 'recheck-app'; });
     },
     settings: function () { openOverlay('settings'); },
     'open-hbc': function () {

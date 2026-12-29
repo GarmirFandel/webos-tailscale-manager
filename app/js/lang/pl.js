@@ -57,14 +57,12 @@ I18N.add('pl', {
   "Language": "Język",
   "Same as the TV ({lang})": "Jak w telewizorze ({lang})",
   "Check for updates": "Sprawdź aktualizacje",
-  "Last check": "Ostatnie sprawdzenie",
   "Never": "Nigdy",
   "Unofficial app, not affiliated with Tailscale Inc. Tailscale is a registered trademark of Tailscale Inc.": "Nieoficjalna aplikacja, niezwiązana z Tailscale Inc. Tailscale jest zastrzeżonym znakiem towarowym Tailscale Inc.",
   "Install Tailscale": "Zainstaluj Tailscale",
   "Start Tailscale": "Uruchom Tailscale",
   "Update to {v}": "Zaktualizuj do {v}",
   "Stop using exit node": "Przestań używać węzła wyjściowego",
-  "Get Tailscale Manager {v}": "Pobierz Tailscale Manager {v}",
   "Exit node · in use": "Węzeł wyjściowy · w użyciu",
   "Direct": "Bezpośrednie",
   "Relay": "Przekaźnik",
@@ -206,5 +204,9 @@ I18N.add('pl', {
   "Removing Tailscale…": "Usuwanie Tailscale…",
   "Tailscale does not stop; restart the TV and try again": "Tailscale nie zatrzymuje się; uruchom telewizor ponownie i spróbuj jeszcze raz",
   "Tailscale was removed, but the TV could not log out everywhere: remove it in the Tailscale admin console too.": "Tailscale został usunięty, ale telewizor nie zdołał wylogować się ze wszystkich kont: usuń go także w konsoli administracyjnej Tailscale.",
-  "Tailscale was removed from this TV.": "Tailscale został usunięty z tego telewizora."
+  "Tailscale was removed from this TV.": "Tailscale został usunięty z tego telewizora.",
+  "Update app to {v}": "Zaktualizuj aplikację do {v}",
+  "App is up to date": "Aplikacja jest aktualna",
+  "Tailscale: check failed": "Tailscale: błąd sprawdzania",
+  "App: check failed": "Aplikacja: błąd sprawdzania"
 });

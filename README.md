@@ -189,7 +189,7 @@ To work on the layout in a desktop browser, serve the `app/` folder (for example
 `python -m http.server` inside `app/`). Without the webOS bridge, `js/mock.js`
 provides fake data (add `?mock=missing` to the URL to simulate a TV without
 Tailscale, `?mock=noroot` for a service without root access, `?mock=warn`
-for warnings on the TV's card, `?mock=vuln` for a vulnerable version, or `?mock=appupdate` for a newer app).
+for warnings on the TV's card, `?mock=vuln` for a vulnerable version, `?mock=uptodate`, `?mock=offline`, or `?mock=appupdate` for a newer app).
 
 To test the rollback of a failed Tailscale update on the TV, create
 `/var/lib/tailscale-manager/simulate-start-failure` before starting an install

@@ -14,6 +14,7 @@
 var Service = require('webos-service');
 var http = require('http');
 var fs = require('fs');
+var path = require('path');
 var pkg = require('./package.json');
 var updater = require('./updater');
 
@@ -228,6 +229,7 @@ register('login', function (params) {
 
 // --- Device name (Tailscale's "Hostname" preference) ---
 
+var NAME_FILE = '/var/lib/tailscale-manager/device-name';
 var NAME_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i;
 
 function applyName(name) {
@@ -235,7 +237,21 @@ function applyName(name) {
   if (typeof name !== 'string' || !NAME_RE.test(name)) {
     return Promise.reject(new Error('Use letters, digits and hyphens (up to 63), not starting or ending with a hyphen'));
   }
-  return localApi('PATCH', 'prefs', { Hostname: name, HostnameSet: true });
+  return localApi('PATCH', 'prefs', { Hostname: name, HostnameSet: true }).then(function (r) {
+    try {
+      if (!fs.existsSync(path.dirname(NAME_FILE))) fs.mkdirSync(path.dirname(NAME_FILE));
+      fs.writeFileSync(NAME_FILE, name + '\n');
+    } catch (e) { /* only a suggestion for the next login */ }
+    return r;
+  });
+}
+
+// The last name chosen in the app, for when no account is in use.
+function lastName() {
+  try {
+    var name = fs.readFileSync(NAME_FILE, 'utf8').trim();
+    return NAME_RE.test(name) ? name : '';
+  } catch (e) { return ''; }
 }
 
 function toName(text) {
@@ -266,7 +282,8 @@ function suggestName() {
 }
 
 // { name (set in Tailscale, or "" when it uses the system's), current (the
-// name the tailnet shows), suggested }
+// name the tailnet shows), suggested }. Names belong to each account: a new
+// one is offered the name of the account in use, the one on screen.
 register('getName', function () {
   return Promise.all([
     localApi('GET', 'prefs').catch(function () { return {}; }),
@@ -276,7 +293,7 @@ register('getName', function () {
     return {
       name: r[0].Hostname || '',
       current: (r[1].Self && r[1].Self.HostName) || '',
-      suggested: r[2]
+      suggested: r[0].Hostname || lastName() || r[2]
     };
   });
 });
