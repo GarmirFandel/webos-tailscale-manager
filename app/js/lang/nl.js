@@ -55,14 +55,12 @@ I18N.add('nl', {
   "Language": "Taal",
   "Same as the TV ({lang})": "Zoals de tv ({lang})",
   "Check for updates": "Controleren op updates",
-  "Last check": "Laatste controle",
   "Never": "Nooit",
   "Unofficial app, not affiliated with Tailscale Inc. Tailscale is a registered trademark of Tailscale Inc.": "Onofficiële app, niet gelieerd aan Tailscale Inc. Tailscale is een geregistreerd handelsmerk van Tailscale Inc.",
   "Install Tailscale": "Tailscale installeren",
   "Start Tailscale": "Tailscale starten",
   "Update to {v}": "Bijwerken naar {v}",
   "Stop using exit node": "Exitnode niet meer gebruiken",
-  "Get Tailscale Manager {v}": "Tailscale Manager {v} ophalen",
   "Exit node · in use": "Exitnode · in gebruik",
   "Direct": "Direct",
   "Relay": "Relay",
@@ -192,5 +190,9 @@ I18N.add('nl', {
   "Removing Tailscale…": "Tailscale wordt verwijderd…",
   "Tailscale does not stop; restart the TV and try again": "Tailscale stopt niet; start de tv opnieuw op en probeer het nog eens",
   "Tailscale was removed, but the TV could not log out everywhere: remove it in the Tailscale admin console too.": "Tailscale is verwijderd, maar de tv kon niet overal uitloggen: verwijder hem ook in de Tailscale-beheerconsole.",
-  "Tailscale was removed from this TV.": "Tailscale is van deze tv verwijderd."
+  "Tailscale was removed from this TV.": "Tailscale is van deze tv verwijderd.",
+  "Update app to {v}": "App bijwerken naar {v}",
+  "App is up to date": "App is up-to-date",
+  "Tailscale: check failed": "Tailscale: controle mislukt",
+  "App: check failed": "App: controle mislukt"
 });

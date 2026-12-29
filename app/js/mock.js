@@ -13,7 +13,7 @@
   var exitNodeId = '';
   var loginStarted = false;
   // ?mock=missing in the URL simulates a TV without Tailscale.
-  var installed = /mock=missing/.test(location.search) ? null : '1.106.6';
+  var installed = /mock=missing/.test(location.search) ? null : /mock=uptodate/.test(location.search) ? '1.108.0' : '1.106.6';
   var jobStart = 0;
   var selfName = 'living-room-tv';
   var jobTarget = '1.108.0';
@@ -30,7 +30,7 @@
   var warn = /mock=warn/.test(location.search);
   // ?mock=appupdate: a newer Tailscale Manager in the repository.
   var APP_VERSION = '1.2.0';
-  var appLatest = /mock=appupdate/.test(location.search) ? '1.1.0' : APP_VERSION;
+  var appLatest = /mock=appupdate/.test(location.search) ? '1.9.0' : APP_VERSION;
   // ?mock=noroot simulates the service without root (as after an app update).
   var rooted = !/mock=noroot/.test(location.search);
   var JOB_MS = 6000;
@@ -141,6 +141,7 @@
           }, 600);
           return;
         }
+        else if (/mock=offline/.test(location.search) && /^check/.test(method)) resolve({ returnValue: false, errorText: 'Cannot reach pkgs.tailscale.com' });
         else if (method === 'checkAppUpdate') resolve({ returnValue: true, installed: APP_VERSION, latest: appLatest, updateAvailable: appLatest !== APP_VERSION });
         else if (method === 'checkUpdate') resolve({
           returnValue: true, root: rooted, installed: rooted ? installed : null, latest: '1.108.0', arch: 'arm64',
