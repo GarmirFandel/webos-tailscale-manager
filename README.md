@@ -37,7 +37,7 @@ An app for **rooted** LG webOS TVs to install and control
 - A TV without `/dev/net/tun` runs Tailscale in userspace networking mode. It means that the
   TV joins the tailnet and can be reached, but its own installed apps do not
   reach other devices, and an exit node does not carry its traffic.
-- Currently MagicDNS's are not supported. Working on it.
+- MagicDNS is not supported yet. Working on it.
 - With Tailscale's Mullvad add-on, its exit nodes are listed under their own
   "Mullvad" filter, by location.
 
@@ -56,10 +56,10 @@ An app for **rooted** LG webOS TVs to install and control
    On the TV will appear the dialog box with the link already filled in.
    This avoids having to type the repository link with the onscreen keyboard.
 
-3. Go back to the list of apps, **Tailscale Manager** should appear. Open it and press install.
-4. The app asks Homebrew Channel for root access by itself (again after each
+2. Go back to the list of apps, **Tailscale Manager** should appear. Open it and press install.
+3. The app asks Homebrew Channel for root access by itself (again after each
    update of the app). If that fails, choose **Grant root access**.
-5. Open Tailscale Manager, choose **Install Tailscale**, and follow the steps to login into your Tailscale account and add the TV to your Tailnet.
+4. Open Tailscale Manager, choose **Install Tailscale**, and follow the steps to login into your Tailscale account and add the TV to your Tailnet.
 
 > If you want to install the app manually, on the [releases page](https://github.com/GarmirFandel/webos-tailscale-manager/releases)
 find the latest release and download and install the `.ipk` file.
@@ -87,7 +87,7 @@ the model and the webOS version, and it will be added here.
 ## Languages
 
 English, Italian, Spanish, French, German, Portuguese, Dutch and Polish.
-The app follows the TV's menu language, modify it in the settings.
+The app follows the TV's menu language, you can change it in the settings.
 
 ## How it works
 
