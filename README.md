@@ -45,7 +45,9 @@ An app for **rooted** LG webOS TVs to install and control
 
 1. In Homebrew Channel open **Settings → Add repository** and enter
    `https://raw.githubusercontent.com/GarmirFandel/webos-tailscale-manager/hbchannel-repo/apps.json`.
-  **Otherwise** 
+
+   **Otherwise**
+
    From a PC connect to the TV via SSH and run the following command:
 
    ```sh
