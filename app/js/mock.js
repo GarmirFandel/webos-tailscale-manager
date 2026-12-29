@@ -51,7 +51,12 @@
       return { state: 'running', kind: 'uninstall', progress: null, stepT: [t < 0.5 ? 'Logging out the accounts…' : 'Removing Tailscale…', {}] };
     }
     var v = jobTarget;
-    if (t >= 1) { installed = v; return { state: 'done', stepT: ['Tailscale {v} is installed', { v: v }], version: v }; }
+    if (t >= 1) {
+      // A new installation has no account yet.
+      if (!installed) { loggedOut = true; profiles = []; currentProfile = ''; }
+      installed = v;
+      return { state: 'done', stepT: ['Tailscale {v} is installed', { v: v }], version: v };
+    }
     if (t < 0.6) return { state: 'running', stepT: ['Downloading Tailscale {v}…', { v: v }], progress: t / 0.6, version: v };
     return { state: 'running', stepT: [t < 0.8 ? 'Verifying the download…' : 'Starting Tailscale…', {}], progress: null, version: v };
   }

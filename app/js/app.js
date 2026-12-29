@@ -920,11 +920,26 @@
     return r.width > 0 && r.height > 0 && !el.disabled;
   }
 
+  // The one thing to do on a TV without Tailscale, or not logged in yet.
+  function nextStep() {
+    return Array.prototype.filter.call(
+      document.querySelectorAll('.focusable[data-key="login"], .focusable[data-key="install"]'), isVisible)[0];
+  }
+
+  // Nobody chose where the focus is (launch, or the focused control went away):
+  // it may move to nextStep() when that shows up, even some seconds later.
+  var focusIsFree = true;
+  ['keydown', 'mousemove', 'mousedown'].forEach(function (type) {
+    document.addEventListener(type, function () { focusIsFree = false; }, true);
+  });
+
   // Keeps the focus on the same logical element across re-renders, and
   // inside the open overlay (if any).
   function restoreFocus(preferredKey) {
     var overlay = document.querySelector('.overlay:not([hidden])');
     var scope = overlay || document;
+    var next = !overlay && focusIsFree && nextStep();
+    if (next) { next.focus({ preventScroll: true }); return; }
     if (preferredKey) {
       var el = scope.querySelector('.focusable[data-key="' + preferredKey + '"]');
       if (el && isVisible(el)) { el.focus({ preventScroll: true }); return; }
@@ -934,6 +949,10 @@
     if (overlay) {
       var def = overlay.querySelector('.focusable[data-default]');
       if (def && isVisible(def)) { def.focus({ preventScroll: true }); return; }
+    } else {
+      focusIsFree = true;
+      next = nextStep();
+      if (next) { next.focus({ preventScroll: true }); return; }
     }
     Nav.focusFirst();
   }
