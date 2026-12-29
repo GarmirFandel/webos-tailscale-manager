@@ -78,7 +78,7 @@ the model and the webOS version, and it will be added here.
 
 ## Screenshots
 
-|---|---|
+| | |
 | ![Login with a QR code](screenshots/login.png) Login with a QR code | ![Device details](screenshots/peer.png) Device details, exit node, ping |
 | ![Ping test](screenshots/ping-test.png) Ping test, with chart and statistics | ![Tailscale version](screenshots/versions.png) Choosing a Tailscale version, with known vulnerabilities |
 | ![Accounts](screenshots/accounts.png) Accounts | ![Settings](screenshots/settings.png) Settings |
