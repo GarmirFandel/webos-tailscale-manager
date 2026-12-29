@@ -232,6 +232,9 @@ h1, h2 { margin: 0; font-weight: 600; }
 .toggle-desc { display: block; margin-top: 4px; font-size: 21px; color: var(--muted); }
 .toggle-desc.alert { color: var(--warn); }
 .toggle[disabled] { opacity: 0.4; }
+/* Disabled for a reason: that stays readable. */
+.toggle.explained[disabled] { opacity: 1; }
+.toggle.explained[disabled] .toggle-label, .toggle.explained[disabled] .switch { opacity: 0.4; }
 .switch {
   flex: none;
   position: relative;

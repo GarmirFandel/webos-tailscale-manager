@@ -390,7 +390,7 @@
   }
 
   function toggle(key, label, desc, on, disabled, alert) {
-    return '<button class="toggle focusable" role="switch" aria-checked="' + !!on + '" data-key="' + key +
+    return '<button class="toggle focusable' + (alert && disabled ? ' explained' : '') + '" role="switch" aria-checked="' + !!on + '" data-key="' + key +
       '" data-action="' + key + '"' + (disabled ? ' disabled' : '') + '><span class="toggle-text">' +
       '<span class="toggle-label">' + esc(label) + '</span>' +
       '<span class="toggle-desc' + (alert ? ' alert' : '') + '">' + esc(desc) + '</span></span>' +
