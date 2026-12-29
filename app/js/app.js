@@ -154,7 +154,6 @@
     plus: 'M12 5 V19 M5 12 H19',
     check: 'M5 12 L10 17 L19 7',
     chevron: 'M9 5 L16 12 L9 19',
-    trash: 'M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7 M10 11 V16 M14 11 V16',
     chart: 'M4 4 V20 H20 M7 15 L11 10 L14 13 L19 7',
     // Triangle with an exclamation mark (the dot: a zero-length line, round cap).
     warning: 'M12 3 L22 20 H2 Z M12 9 V14 M12 17 V17',
@@ -167,7 +166,7 @@
     connect: 'power', disconnect: 'power', login: 'login',
     'exit-use': 'external', 'exit-stop': 'close', settings: 'settings',
     'check-updates': 'refresh', logout: 'logout', 'logout-confirm': 'logout',
-    'open-hbc': 'download', uninstall: 'trash', 'uninstall-confirm': 'trash', ping: 'pulse', 'ping-test': 'chart', 'ping-again': 'refresh', qr: 'qr',
+    'open-hbc': 'download', ping: 'pulse', 'ping-test': 'chart', 'ping-again': 'refresh', qr: 'qr',
     'add-account': 'plus', reauth: 'refresh', recheck: 'check'
   };
 
