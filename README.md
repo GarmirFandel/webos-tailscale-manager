@@ -10,17 +10,13 @@ An app for **rooted** LG webOS TVs to install and control
 - 📺 **All on TV:** install and control Tailscale from the couch, no terminal needed.
 - 📱 **QR code login:** scan it with your phone to add the TV to your tailnet.
 - 👥 **Multiple accounts:** manage all your accounts and switch between them as you wish.
-- 🔄 **Easy updates:** update Tailscale with one button, straight from the official Tailscale site. Downloads are verified, and the previous version is restored if the new one does not start.
-- 🔔 **TV notifications:** know when a new version of Tailscale is out, when you turn on the TV.
-- 🛡️ **Known vulnerabilities:** see which Tailscale versions have security issues, from Tailscale's own bulletins.
+- 🔄 **Easy updates:** update Tailscale with one button.
+- 🔔 **TV notifications:** know when a new version of Tailscale is out.
+- 🛡️ **Known vulnerabilities:** see which Tailscale versions have security issues.
 - ⏪ **Version rollback:** go back to an older Tailscale version if necessary.
 - 🗑️ **Clean uninstall:** remove Tailscale, its accounts and its data from the TV with one button.
-- 🌍 **Exit nodes:** route the TV's internet traffic through another device, or through Mullvad with Tailscale's add-on.
-- 🖥️ **Your devices at a glance:** see who is online, their addresses (also as a QR code), and whether the connection is direct or relayed. You can ping them too, or run a 10-ping test with chart and statistics.
-- 🏷️ **Device name:** choose how the TV appears in your tailnet.
-- ⚡ **Start on boot:** Tailscale starts by itself when you turn on the TV.
-- ⚠️ **Warnings on screen:** Tailscale problems and an expiring device key show up on the main screen.
-- 🗣️ **8 languages:** system default, or pick your own.
+- 🌍 **Exit nodes:** route the TV's internet traffic through another device.
+- 🖥️ **Your devices at a glance:** see Tailnet's connected devices and their addresses.
 
 > Unofficial project, not affiliated with or endorsed by Tailscale Inc. or LG.
 > Tailscale is a registered trademark of Tailscale Inc.
