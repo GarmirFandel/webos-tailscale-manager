@@ -4,7 +4,7 @@ What's new in each version of Tailscale Manager. The app shows this copy when
 GitHub cannot be reached, and the Release workflow publishes the section of the
 version being released.
 
-## 1.3.0
+## 1.3.0 - 2026-12-30
 
 ### New
 - **Exit node in the TV card:** pick it from a menu and turn it on or off with a switch. The last one is remembered.
