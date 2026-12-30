@@ -34,11 +34,12 @@ An app for **rooted** LG webOS TVs to install and control
   TV joins the tailnet and can be reached, but its own installed apps do not
   reach other devices, and an exit node does not carry its traffic.
 - MagicDNS is not supported yet. Working on it.
+- The TV can use an exit node, but cannot be one for your other devices.
 - An exit node carries only the TV's IPv4 traffic, not IPv6.
 - With Tailscale's Mullvad add-on, its exit nodes are listed under their own
   "Mullvad" filter, by location.
 
-## Installation
+## How to install
 
 1. In Homebrew Channel open **Settings → Add repository** and enter
    `https://raw.githubusercontent.com/GarmirFandel/webos-tailscale-manager/hbchannel-repo/apps.json`.
@@ -61,11 +62,27 @@ An app for **rooted** LG webOS TVs to install and control
 > If you want to install the app manually, on the [releases page](https://github.com/GarmirFandel/webos-tailscale-manager/releases)
 find the latest release and download and install the `.ipk` file.
 
+## How to uninstall
+
+To remove everything from the TV, follow this order:
+
+1. In Tailscale Manager open **Settings → Uninstall Tailscale**. It logs out
+   every account and deletes Tailscale with its data. Keep the TV connected to
+   the internet, so that it can log out.
+2. Uninstall **Tailscale Manager** from Homebrew Channel or from the TV's list of apps.
+
+If you uninstall only the app, Tailscale keeps running until the TV restarts.
+After that it no longer starts, but its files stay on the TV: to remove them,
+install the app again and follow the steps above.
+
+> The TV may stay in the list of the [Tailscale admin console](https://login.tailscale.com/admin/machines): you can remove it there.
+
 ## Tested TVs
 
 | TV | Model | webOS | Tested by |
 |---|---|---|---|
 | LG C1 | OLED55C15LA | webOS 6 (6.5.3) | Author |
+| LG UP77 | 50UP77006LB | webOS 6 (6.5.3) | Author |
 | LG B5 | OLED48B56LA | webOS 25 (10.3.1) | User report |
 | LG LB65 (2026, Full HD) | 43LB6500PSB | webOS 26 (11.2.0) | User report |
 
