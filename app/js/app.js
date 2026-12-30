@@ -26,6 +26,8 @@
     actionError: null,
     // The service did not answer getInfo (cleared once it does).
     serviceError: null,
+    // ... because no answer came at all, rather than an error.
+    serviceSilent: false,
     // Account active before "Add another account": back to it if that login is abandoned.
     addFromId: null,
     busy: false,
@@ -766,8 +768,10 @@
     setHtml($('actions'), html);
 
     var err = $('error');
-    // The middle of the screen already says it.
-    var text = state.actionError || (/^(service|noroot)$/.test(peersMode()) ? '' : state.serviceError);
+    // The middle of the screen already says it (but not why, when there is a reason).
+    // While root access is being requested the error is expected.
+    var said = state.elevating || peersMode() === 'noroot' || (peersMode() === 'service' && state.serviceSilent);
+    var text = state.actionError || (said ? '' : state.serviceError);
     err.hidden = !text;
     err.textContent = text || '';
   }
@@ -1227,7 +1231,7 @@
 
   function loadInfo() {
     return Luna.service('getInfo').then(function (res) { state.info = res; state.serviceError = null; })
-      .catch(function (err) { state.info = null; state.serviceError = t('Service error: {e}', { e: err.message }); });
+      .catch(function (err) { state.info = null; state.serviceSilent = !!err.silent; state.serviceError = t('Service error: {e}', { e: err.message }); });
   }
 
   function loadSettings() {
@@ -1517,6 +1521,7 @@
     'toggle-news': function () { return toggleSetting('toggle-news', 'showNews'); },
     'toggle-exit-off': function () { return toggleSetting('toggle-exit-off', 'exitAutoOff'); },
     retry: function () {
+      if (!state.info) return elevate();
       return runPending({ key: 'retry', label: t('Checking…') }, function () {
         return Promise.all([loadUpdate(true), loadAppUpdate(true)]);
       });
@@ -1729,7 +1734,8 @@
   // Once per launch: if it fails (e.g. no Homebrew Channel), the banner stays
   // with its manual button and the error.
   function autoElevate() {
-    if (!state.info || state.info.elevated) {
+    // No answer from getInfo: root may be what is missing, so ask anyway.
+    if (isRoot()) {
       state.elevating = false;
       render();
       return Promise.resolve();

@@ -50,7 +50,11 @@
     var answer = call(SERVICE + method, params);
     if (!LOCAL.test(method)) return answer;
     return new Promise(function (resolve, reject) {
-      var timer = setTimeout(function () { reject(new Error(I18N.t('The app service does not answer'))); }, LOCAL_TIMEOUT_MS);
+      var timer = setTimeout(function () {
+        var err = new Error(I18N.t('The app service does not answer'));
+        err.silent = true;
+        reject(err);
+      }, LOCAL_TIMEOUT_MS);
       answer.then(function (res) { clearTimeout(timer); resolve(res); }, function (err) { clearTimeout(timer); reject(err); });
     });
   }

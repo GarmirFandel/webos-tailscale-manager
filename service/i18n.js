@@ -122,7 +122,8 @@ function pick(code) {
   return LANGS.indexOf(c) >= 0 ? c : 'en';
 }
 
-// The TV's menu language (e.g. 'it-IT'), cached for a minute.
+// The TV's menu language (e.g. 'it-IT'), cached for a minute. '' when it
+// cannot be read: without root luna-send may not run, and Node 8 then throws.
 var tvCache = null;
 function tvLocale() {
   if (tvCache && Date.now() - tvCache.at < 60000) return Promise.resolve(tvCache.value);
@@ -137,7 +138,7 @@ function tvLocale() {
       if (!err || value) tvCache = { at: Date.now(), value: value };
       resolve(value);
     });
-  });
+  }).catch(function () { return ''; });
 }
 
 // The language chosen in the app ('auto': the TV's).
