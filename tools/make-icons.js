@@ -1,7 +1,9 @@
-// Generates the app icons (app/icon.png 80x80, app/largeIcon.png 130x130)
+// Generates the app icons (app/icon80.png 80x80, app/icon130.png 130x130)
 // and the Homebrew Channel catalog icon (assets/icon160.png)
 // without external dependencies: simple shapes rasterized with 4x4
 // supersampling and written as RGBA PNG.
+// The app icons have no background: webOS draws them on a tile of its own,
+// in "iconColor" (app/appinfo.json, same color as BG here).
 'use strict';
 
 const fs = require('fs');
@@ -55,7 +57,7 @@ function encodePng(w, h, rgba) {
 
 // --- Drawing (unit coordinates, 0..1) ---
 
-const NODES = [[0.5, 0.29], [0.28, 0.69], [0.72, 0.69]];
+const NODES = [[0.5, 0.3], [0.28, 0.7], [0.72, 0.7]];
 const NODE_R = 0.1;
 const LINE_HALF_W = 0.024;
 const CORNER_R = 0.22;
@@ -63,9 +65,8 @@ const CORNER_R = 0.22;
 function hex(c) {
   return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
 }
-const BG_TOP = hex('#2e2e2e');
-const BG_BOTTOM = hex('#141414');
-const LINE = hex('#7a7a7a');
+const BG = hex('#2b2b2b');
+const LINE = hex('#8a8a8a');
 const NODE = hex('#ffffff');
 
 function inRoundedSquare(x, y) {
@@ -82,7 +83,7 @@ function segDist(px, py, ax, ay, bx, by) {
 }
 
 // Returns [r, g, b, a] for a single sample point.
-function sample(x, y) {
+function sample(x, y, background) {
   if (!inRoundedSquare(x, y)) return [0, 0, 0, 0];
   for (const [nx, ny] of NODES) {
     if (Math.hypot(x - nx, y - ny) <= NODE_R) return [...NODE, 255];
@@ -91,10 +92,10 @@ function sample(x, y) {
     const a = NODES[i], b = NODES[(i + 1) % NODES.length];
     if (segDist(x, y, a[0], a[1], b[0], b[1]) <= LINE_HALF_W) return [...LINE, 255];
   }
-  return [0, 1, 2].map(i => BG_TOP[i] + (BG_BOTTOM[i] - BG_TOP[i]) * y).concat(255);
+  return background ? [...BG, 255] : [0, 0, 0, 0];
 }
 
-function render(size) {
+function render(size, background) {
   const SS = 4;
   const out = Buffer.alloc(size * size * 4);
   for (let py = 0; py < size; py++) {
@@ -102,7 +103,7 @@ function render(size) {
       let r = 0, g = 0, b = 0, a = 0;
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
-          const s = sample((px + (sx + 0.5) / SS) / size, (py + (sy + 0.5) / SS) / size);
+          const s = sample((px + (sx + 0.5) / SS) / size, (py + (sy + 0.5) / SS) / size, background);
           r += s[0] * s[3]; g += s[1] * s[3]; b += s[2] * s[3]; a += s[3];
         }
       }
@@ -117,9 +118,9 @@ function render(size) {
 }
 
 const appDir = path.join(__dirname, '..', 'app');
-fs.writeFileSync(path.join(appDir, 'icon.png'), render(80));
-fs.writeFileSync(path.join(appDir, 'largeIcon.png'), render(130));
+fs.writeFileSync(path.join(appDir, 'icon80.png'), render(80));
+fs.writeFileSync(path.join(appDir, 'icon130.png'), render(130));
 const assetsDir = path.join(__dirname, '..', 'assets');
 if (!fs.existsSync(assetsDir)) fs.mkdirSync(assetsDir);
-fs.writeFileSync(path.join(assetsDir, 'icon160.png'), render(160));
-console.log('Icons written to app/icon.png, app/largeIcon.png and assets/icon160.png');
+fs.writeFileSync(path.join(assetsDir, 'icon160.png'), render(160, true));
+console.log('Icons written to app/icon80.png, app/icon130.png and assets/icon160.png');

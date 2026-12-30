@@ -6,10 +6,10 @@
   "main": "index.html",
   "title": "Tailscale Manager",
   "appDescription": "Unofficial manager for Tailscale on rooted LG TVs: status, devices, exit node, login, install and updates. Not affiliated with Tailscale Inc. Tailscale is a registered trademark of Tailscale Inc.",
-  "icon": "icon.png",
-  "largeIcon": "largeIcon.png",
+  "icon": "icon80.png",
+  "largeIcon": "icon130.png",
   "bgColor": "#121212",
-  "iconColor": "#1c1c1c",
+  "iconColor": "#2b2b2b",
   "resolution": "1920x1080",
   "disableBackHistoryAPI": true
 }

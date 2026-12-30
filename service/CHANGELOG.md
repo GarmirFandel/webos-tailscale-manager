@@ -8,17 +8,18 @@ version being released.
 
 ### New
 - **Exit node in the TV card:** pick it from a menu and turn it on or off with a switch. The last one is remembered.
-- **Exit node offline:** the TV tells you when the exit node in use goes offline, and lets you turn it off from there. In the settings you can have it turned off by itself.
+- **Exit node offline:** the TV shows a message when the exit node in use stops working, with a button to turn it off. In the settings you can have it turned off automatically.
 - **What's new:** the notes of the latest versions in the settings, and a message after each update of the app (you can turn it off).
 - **Key expiry** of this TV in its card.
 
 ### Changed
 - Click outside a panel to close it.
+- New app icon.
 - UI optimizations.
 
 ### Fixed
 - **Install** and **Start** were missing when the TV had no network.
-- The app no longer stays on "Loading" when the TV has no internet.
+- The app no longer stays on "Loading" when the TV has no internet, and says so when its service does not answer.
 - No more false connection warnings while disconnected.
 - UI fixes.
 
