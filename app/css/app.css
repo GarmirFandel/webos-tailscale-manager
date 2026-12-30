@@ -64,7 +64,9 @@ h1, h2 { margin: 0; font-weight: 600; }
   width: 60px;
   height: 60px;
   padding: 0;
-  font-size: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--text);
   background: var(--surface-2);
   border: 2px solid var(--border-strong);
@@ -72,7 +74,7 @@ h1, h2 { margin: 0; font-weight: 600; }
   cursor: pointer;
   outline: none;
 }
-.icon-btn .icon { margin: 0; vertical-align: middle; }
+.icon-btn .icon, .head-btn .icon { width: 32px; height: 32px; margin: 0; }
 
 .topnote { margin-left: auto; color: var(--muted); font-size: 22px; }
 
@@ -113,6 +115,7 @@ h1, h2 { margin: 0; font-weight: 600; }
 /* Disconnected / logged out: one big action in the middle of the devices column. */
 .peers-off { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 80px; }
 .peers-off .big-icon { width: 96px; height: 96px; color: var(--muted); stroke-width: 1.6; margin: 0; }
+.spinner.big-spinner { width: 84px; height: 84px; margin: 0; border-width: 6px; color: var(--muted); }
 .peers-off h2 { font-size: 40px; margin-top: 24px; }
 .peers-off p { margin: 16px 0 0; max-width: 760px; color: var(--muted); font-size: 26px; line-height: 1.45; }
 .peers-off .btn { margin-top: 40px; min-width: 420px; text-align: center; border-radius: 999px; font-size: 30px; padding: 22px 40px; }
@@ -123,20 +126,28 @@ h1, h2 { margin: 0; font-weight: 600; }
 .account { justify-content: flex-start; }
 .account .toggle-text { flex: 1; }
 .check-slot { flex: none; width: 34px; height: 34px; margin-right: 22px; }
-.check { width: 34px; height: 34px; margin: 0; vertical-align: top; color: var(--good); }
+.icon.check { width: 34px; height: 34px; margin: 0; vertical-align: top; color: var(--good); }
 .chevron { width: 30px; height: 30px; margin: 0 0 0 24px; color: var(--muted); }
 
-.banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 28px;
-  margin-bottom: 28px;
+/* No root access: at the bottom of the left column, over whatever is there. */
+.side > .banner {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 22px 26px 24px;
   border-radius: var(--radius);
-  background: rgba(227, 163, 59, 0.1);
-  border: 1px solid rgba(227, 163, 59, 0.45);
+  background: #2b2419;
+  border: 1px solid rgba(227, 163, 59, 0.55);
+  box-shadow: 0 -24px 30px 6px var(--bg), 0 60px 0 var(--bg);
+  font-size: 24px;
+  line-height: 1.4;
 }
-.banner > * + * { margin-left: 32px; }
+.banner p { display: flex; align-items: flex-start; margin: 0; }
+.banner p .icon { flex: none; width: 32px; height: 32px; color: var(--warn); }
+.banner .btn { display: block; width: 100%; margin-top: 20px; padding: 14px 32px; border-radius: 999px; text-align: center; }
 
 /* --- Layout --- */
 .layout {
@@ -146,7 +157,7 @@ h1, h2 { margin: 0; font-weight: 600; }
   grid-template-columns: 580px 1fr;
   gap: 56px;
 }
-.side { display: flex; flex-direction: column; min-height: 0; }
+.side { position: relative; display: flex; flex-direction: column; min-height: 0; }
 .side > * + * { margin-top: 28px; }
 .peers { display: flex; flex-direction: column; min-height: 0; }
 .legal { margin: 20px 0 0; color: var(--faint); font-size: 18px; text-align: right; }
@@ -167,6 +178,37 @@ h1, h2 { margin: 0; font-weight: 600; }
   color: var(--warn); background: rgba(227, 163, 59, 0.1); border: 1px solid rgba(227, 163, 59, 0.4); }
 .warn p { margin: 0; }
 .warn p + p { margin-top: 8px; }
+.warn.danger { color: #ff9a9a; background: rgba(240, 82, 82, 0.1); border-color: rgba(240, 82, 82, 0.5); }
+.warn.danger + .warn { margin-top: 12px; }
+
+/* Exit node, the last line of the TV card: menu and switch. */
+.self-exit { position: relative; margin: 22px -32px -28px; border-top: 1px solid var(--border); }
+.exit-row { display: flex; align-items: center; padding: 16px 32px; }
+.exit-label { flex: none; min-width: 126px; margin-right: 24px; color: var(--muted); }
+.exit-select {
+  flex: 1; min-width: 0; height: 52px; display: flex; align-items: center;
+  font: inherit; font-size: 24px; font-weight: 600; text-align: left; color: var(--text);
+  background: var(--surface-2); border: 2px solid var(--border-strong); border-radius: 10px; padding: 0 14px; cursor: pointer;
+}
+.exit-select .icon { flex: none; width: 24px; height: 24px; margin: 0 0 0 10px; color: var(--muted); }
+.exit-select[disabled] { opacity: 0.5; }
+.exit-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-switch { flex: none; margin: 0 0 0 20px; padding: 0; background: none; border: 0; border-radius: 999px; cursor: pointer; }
+.mini-switch .switch { display: block; margin: 0; }
+.mini-switch[disabled] { opacity: 0.4; }
+.menu {
+  position: absolute; z-index: 3; top: 80px; left: 24px; right: 24px; max-height: 404px; overflow-y: auto;
+  background: #242424; border: 1px solid #4a4a4a; border-radius: 12px; padding: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+}
+.menu.up { top: auto; bottom: 80px; }
+.menu-item {
+  display: flex; align-items: center; width: 100%; height: 60px; font: inherit; font-weight: 600; text-align: left;
+  color: var(--text); background: none; border: 0; border-radius: 8px; padding: 0 14px; cursor: pointer;
+}
+.menu-item .check-slot, .menu-item .icon.check { width: 28px; height: 28px; }
+.menu-item .check-slot { margin-right: 12px; }
+.menu-note { flex: none; margin-left: 16px; font-size: 21px; font-weight: 400; color: var(--muted); }
+.menu-item[disabled] { opacity: 0.45; }
 
 /* Progress: a turning ring in place of an icon. */
 .spinner {
@@ -257,6 +299,8 @@ h1, h2 { margin: 0; font-weight: 600; }
 .kv { display: grid; grid-template-columns: 180px 1fr; row-gap: 12px; margin: 22px 0 0; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; word-break: break-all; }
+.kv dd.warned { color: var(--warn); }
+.kv dd.bad { color: var(--bad); }
 
 .actions { display: flex; flex-direction: column; }
 .actions > * + * { margin-top: 12px; }
@@ -265,10 +309,14 @@ h1, h2 { margin: 0; font-weight: 600; }
 /* Up to date: a plain line (not a button) and a small square to check again. */
 .actions-row.uptodate { align-items: center; }
 .uptodate-text { flex: 1; font-size: 27px; font-weight: 600; color: var(--muted); padding: 14px 4px; }
-.uptodate-text .icon { color: var(--good); }
+.uptodate-text .icon { width: 28px; height: 28px; color: var(--good); }
+.uptodate-text .icon.failed { color: var(--muted); }
+.uptodate-text.news { color: var(--text); }
+.uptodate-text.news .icon { color: var(--warn); }
+.uptodate-text.news.bad .icon { color: var(--bad); }
 .uptodate-text .spinner { margin-right: 14px; }
-.actions-row .btn.square-btn { flex: none; margin-left: 12px; width: 64px; height: 64px; padding: 0; text-align: center; }
-.square-btn .icon { margin: 0; vertical-align: middle; }
+.actions-row .btn.square-btn { flex: none; margin-left: 12px; width: 64px; height: 64px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.square-btn .icon { width: 28px; height: 28px; margin: 0; }
 #settings-overlay .overlay-box { max-height: 1020px; }
 .actions-row { display: flex; }
 .actions-row .btn { flex: 1; text-align: center; }
@@ -320,6 +368,17 @@ h1, h2 { margin: 0; font-weight: 600; }
   outline: none;
   box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--focus);
 }
+/* Rounded or see-through controls: a real ring. Two shadows one over the other
+   leave light pixels along the curves. */
+.conn:focus, .chip:focus, .toggle:focus, .mini-switch:focus { position: relative; box-shadow: none; }
+.conn:focus::after, .chip:focus::after, .toggle:focus::after, .mini-switch:focus::after {
+  content: ''; position: absolute; top: -8px; right: -8px; bottom: -8px; left: -8px;
+  border: 4px solid var(--focus); border-radius: 999px; pointer-events: none;
+}
+.toggle:focus::after { border-radius: 18px; }
+.menu-item:focus { box-shadow: none; background: #f2f2f2; color: #121212; }
+.menu-item:focus .menu-note { color: #555; }
+.menu-item:focus .check { color: #1a7f37; }
 
 /* --- Peers --- */
 .peer-grid {
@@ -332,6 +391,9 @@ h1, h2 { margin: 0; font-weight: 600; }
   gap: 22px;
   padding: 12px; /* room for the focus ring */
   margin: -12px;
+  /* and, on the right, for the scroll bar */
+  padding-right: 24px;
+  margin-right: -34px;
 }
 .peer {
   /* Content top-aligned even when the row is taller (buttons center by default). */
@@ -374,6 +436,7 @@ h1, h2 { margin: 0; font-weight: 600; }
 /* --- Overlays --- */
 .overlay {
   position: fixed;
+  z-index: 10;
   top: 0;
   left: 0;
   width: 1920px;
@@ -394,9 +457,9 @@ h1, h2 { margin: 0; font-weight: 600; }
   /* Long panels (settings) scroll; the focused row is scrolled into view. */
   overflow-y: auto;
 }
-.overlay-box::-webkit-scrollbar { width: 10px; }
-.overlay-box::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 5px; }
-.overlay-box::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb { background: #5a5a5a; border-radius: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
 .overlay-box h2 { font-size: 38px; margin-bottom: 16px; }
 /* The title row with back/close stays on top while the panel scrolls. */
 .overlay-box .overlay-head {
@@ -439,7 +502,9 @@ h1, h2 { margin: 0; font-weight: 600; }
   height: 60px;
   padding: 0;
   margin-right: 20px;
-  font-size: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--text);
   background: var(--surface-2);
   border: 2px solid var(--border-strong);
@@ -448,7 +513,6 @@ h1, h2 { margin: 0; font-weight: 600; }
   outline: none;
 }
 .head-btn.head-close { margin: 0 0 0 20px; }
-.head-btn .icon { margin: 0; vertical-align: middle; }
 .overlay-wide .kv { grid-template-columns: 260px 1fr; row-gap: 16px; }
 .overlay-buttons { display: flex; justify-content: center; margin-top: 36px; }
 .overlay-wide .overlay-buttons { justify-content: flex-start; }
@@ -520,3 +584,13 @@ h1, h2 { margin: 0; font-weight: 600; }
 #peer-overlay .overlay-wide { width: 1400px; }
 #peer-buttons { flex-wrap: wrap; margin-top: 20px; }
 #peer-buttons .btn { margin: 16px 16px 0 0; padding-left: 22px; padding-right: 22px; }
+
+/* --- Release notes: only the text scrolls, the title and the switch stay --- */
+.notes-box { display: flex; flex-direction: column; max-height: 960px; padding-bottom: 28px; overflow: hidden; }
+.notes-box .overlay-head, .notes-box .toggles { flex: none; }
+.notes { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 0 4px; font-size: 25px; line-height: 1.5; }
+.notes h3 { margin: 16px 0 0; font-size: 26px; }
+.notes p { margin: 0 0 10px; }
+.notes ul { margin: 4px 0 18px; }
+.notes-box .toggles { margin-top: 20px; }
+.notes-box .toggle { border-bottom: 0; }

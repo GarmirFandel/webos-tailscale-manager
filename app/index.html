@@ -7,8 +7,6 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-  <div id="banner" class="banner" hidden></div>
-
   <main class="layout">
     <section class="side">
       <header class="col-head brand">
@@ -23,10 +21,16 @@
           <div id="state-box" class="state-box"></div>
         </div>
         <div id="self-body"></div>
+        <div id="self-danger" class="warn danger" hidden></div>
         <div id="self-warn" class="warn" hidden></div>
+        <div id="self-exit" class="self-exit" hidden>
+          <div id="exit-row" class="exit-row"></div>
+          <div id="exit-menu" class="menu" hidden></div>
+        </div>
       </div>
       <div class="actions" id="actions"></div>
       <p id="error" class="error" hidden></p>
+      <div id="banner" class="banner" hidden></div>
     </section>
 
     <section class="peers">
@@ -109,6 +113,31 @@
       </div>
       <div id="language-list" class="toggles language-list"></div>
       <p class="note" data-i18n>The TV notifications of this app use this language too.</p>
+    </div>
+  </div>
+
+  <!-- What's new: the latest versions -->
+  <div id="news-overlay" class="overlay" hidden>
+    <div class="overlay-box overlay-wide">
+      <div class="overlay-head">
+        <button class="head-btn focusable" data-key="news-back" data-action="close-overlay" data-icon="back" aria-label="Back" data-i18n-aria="Back"></button>
+        <h2 data-i18n>What's new</h2>
+        <button class="head-btn head-close focusable" data-key="news-close" data-action="close-all" data-icon="close" aria-label="Close" data-i18n-aria="Close"></button>
+      </div>
+      <div id="news-list" class="toggles"></div>
+    </div>
+  </div>
+
+  <!-- The notes of one version: from the list, or by itself after an update -->
+  <div id="notes-overlay" class="overlay" hidden>
+    <div class="overlay-box overlay-wide notes-box">
+      <div class="overlay-head">
+        <button id="notes-back" class="head-btn focusable" data-key="notes-back" data-action="close-overlay" data-icon="back" aria-label="Back" data-i18n-aria="Back"></button>
+        <h2 id="notes-title"></h2>
+        <button class="head-btn head-close focusable" data-key="notes-close" data-action="close-all" data-icon="close" aria-label="Close" data-i18n-aria="Close"></button>
+      </div>
+      <div id="notes-text" class="notes"></div>
+      <div id="notes-toggle" class="toggles" hidden></div>
     </div>
   </div>
 

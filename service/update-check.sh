@@ -24,6 +24,13 @@ screen() {
   esac
 }
 
+# The exit node in use is offline ("ExitNodeStatus" is there only while one is
+# set). Asks the command line first: starting the service each time costs more.
+exit_offline() {
+  /media/developer/bin/tailscale status --json --peers=false 2>/dev/null | tr -d ' \n' \
+    | grep '"BackendState":"Running"' | grep -q '"ExitNodeStatus":{[^}]*"Online":false'
+}
+
 # The network may need a while: try again when the service asks to.
 turned_on() {
   for wait in 20 60 120; do
@@ -39,6 +46,7 @@ turned_on() {
     if [ "$(screen)" = off ]; then was=off; else turned_on; fi
   fi
   loops=0
+  offline=0 # checks in a row with the exit node offline; 99: already told
   last=$(date +%s)
   while [ -d "$SERVICE_DIR" ]; do
     sleep 30
@@ -53,6 +61,15 @@ turned_on() {
     fi
     last=$(date +%s)
     loops=$((loops + 1))
+    # About a minute offline: say it, once. Not while the TV is off.
+    if [ "$is" = off ] || ! exit_offline; then
+      offline=0
+    elif [ $offline -lt 99 ]; then
+      offline=$((offline + 1))
+      if [ $offline -ge 3 ]; then
+        case "$(luna-send -n 1 -w 30000 luna://$SERVICE_ID/exitNodeOffline '{}' 2>/dev/null)" in *'"done"'*) offline=99 ;; esac
+      fi
+    fi
     if [ $((loops % 120)) = 0 ]; then check '{}' >/dev/null; fi
   done
 ) </dev/null >/dev/null 2>&1 &

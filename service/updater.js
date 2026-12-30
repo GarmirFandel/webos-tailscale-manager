@@ -240,7 +240,9 @@ function listVersions(force) {
 }
 
 function checkUpdate(force) {
-  return Promise.all([installedVersion(), latestRelease(force)]).then(function (r) {
+  // No network: still say what is installed (`latest` is null then).
+  var release = latestRelease(force).catch(function (err) { return { error: err.message }; });
+  return Promise.all([installedVersion(), release]).then(function (r) {
     var installed = r[0];
     var latest = r[1];
     return {
@@ -248,10 +250,11 @@ function checkUpdate(force) {
       // `installed` is then unknown, not "missing".
       root: process.getuid() === 0,
       installed: installed,
-      latest: latest.version,
-      arch: latest.arch,
-      updateAvailable: !!installed && compareVersions(installed, latest.version) < 0,
-      checkedAt: new Date(latest.at).toISOString()
+      latest: latest.version || null,
+      latestError: latest.error || null,
+      arch: latest.arch || null,
+      updateAvailable: !!installed && !!latest.version && compareVersions(installed, latest.version) < 0,
+      checkedAt: latest.at ? new Date(latest.at).toISOString() : null
     };
   });
 }

@@ -17,6 +17,7 @@ var I18N = (function () {
     // English needs only its plurals.
     en: {
       '{n} days ago': { one: '{n} day ago', other: '{n} days ago' },
+      'Expires in {n} days': { one: 'Expires in {n} day', other: 'Expires in {n} days' },
       'The key of this TV expires in {n} days. Renew it, or turn off key expiry for this TV in the Tailscale admin console.': {
         one: 'The key of this TV expires in {n} day. Renew it, or turn off key expiry for this TV in the Tailscale admin console.',
         other: 'The key of this TV expires in {n} days. Renew it, or turn off key expiry for this TV in the Tailscale admin console.'

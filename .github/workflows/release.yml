@@ -43,8 +43,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          node tools/release-notes.js > "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" dist/*.ipk dist/manifest.json \
-            --title "Tailscale Manager $GITHUB_REF_NAME" --generate-notes
+            --title "Tailscale Manager $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
 
       - name: Update the Homebrew Channel repository index
         run: |

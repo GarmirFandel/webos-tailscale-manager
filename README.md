@@ -34,6 +34,7 @@ An app for **rooted** LG webOS TVs to install and control
   TV joins the tailnet and can be reached, but its own installed apps do not
   reach other devices, and an exit node does not carry its traffic.
 - MagicDNS is not supported yet. Working on it.
+- An exit node carries only the TV's IPv4 traffic, not IPv6.
 - With Tailscale's Mullvad add-on, its exit nodes are listed under their own
   "Mullvad" filter, by location.
 
@@ -151,7 +152,17 @@ until a reboot (the route cannot be removed without policy routing).
 Exit nodes work even though the TV kernel (4.4) lacks policy routing:
 `tailscaled` binds its own sockets to the physical interface. LAN access
 is always kept on while an exit node is in use, so the TV stays reachable
-from your home network.
+from your home network. On webOS only IPv4 traffic goes through the exit node:
+if your home network has IPv6, that traffic keeps using your own connection.
+
+While an exit node is in use, the same boot script looks every 30 seconds
+whether it is still online. After about a minute offline the TV shows a message
+with a button that turns the exit node off, or turns it off by itself if you
+chose so in the settings. To see the message now:
+
+```sh
+luna-send -n 1 luna://com.github.garmirfandel.tailscale.service/exitNodeOffline '{"test":true}'
+```
 
 ## Development
 
@@ -165,15 +176,16 @@ TV_HOST=root@<tv-ip> npm run deploy      # build, install over SSH, elevate
 `deploy` needs passwordless SSH (key) access to the TV as root.
 
 To release: set the same version in `app/appinfo.json`, `service/package.json`
-and `package.json`, commit, then push a tag `v<version>`. The Release workflow
-builds the IPK, publishes the GitHub release, and updates the Homebrew Channel
+and `package.json`, write its notes and date in `service/CHANGELOG.md`, commit,
+then push a tag `v<version>`. The Release workflow builds the IPK, publishes the
+GitHub release with those notes, and updates the Homebrew Channel
 index on the `hbchannel-repo` branch (`tools/gen-repo.js`).
 
 To work on the layout in a desktop browser, serve the `app/` folder (for example
 `python -m http.server` inside `app/`). Without the webOS bridge, `js/mock.js`
 provides fake data (add `?mock=missing` to the URL to simulate a TV without
 Tailscale, `?mock=noroot` for a service without root access, `?mock=warn`
-for warnings on the TV's card, `?mock=vuln` for a vulnerable version, `?mock=uptodate`, `?mock=offline`, or `?mock=appupdate` for a newer app).
+for warnings on the TV's card, `?mock=vuln` for a vulnerable version, `?mock=uptodate`, `?mock=offline`, `?mock=appupdate` for a newer app, or `?mock=news` for the message after an update).
 
 To test the rollback of a failed Tailscale update on the TV, create
 `/var/lib/tailscale-manager/simulate-start-failure` before starting an install

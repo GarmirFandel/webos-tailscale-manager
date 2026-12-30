@@ -21,6 +21,8 @@
   var pings = 0;
   var notifyOn = true;
   var bootOn = true;
+  // ?mock=news: the first launch after an update of the app.
+  var extra = { exitAutoOff: false, showNews: true, newsSeen: /mock=news/.test(location.search) ? '1.2.2' : '1.3.0' };
   var profiles = [
     { id: 'a1', name: 'alice@example.com', displayName: 'Alice', tailnet: 'example.github' },
     { id: 'b2', name: 'work@example.org', displayName: 'Work', tailnet: 'example.org' }
@@ -29,7 +31,7 @@
   // ?mock=warn: a health warning and a key about to expire.
   var warn = /mock=warn/.test(location.search);
   // ?mock=appupdate: a newer Tailscale Manager in the repository.
-  var APP_VERSION = '1.2.2';
+  var APP_VERSION = '1.3.0';
   var appLatest = /mock=appupdate/.test(location.search) ? '1.9.0' : APP_VERSION;
   // ?mock=noroot simulates the service without root (as after an app update).
   var rooted = !/mock=noroot/.test(location.search);
@@ -119,12 +121,13 @@
         else if (method === 'login') { loginStarted = true; resolve({ returnValue: true }); }
         else if (method === 'setExitNode') { setTimeout(function () { exitNodeId = params.id; }, 2000); resolve({ returnValue: true }); }
         else if (method === 'exec') { rooted = true; resolve({ returnValue: true }); }
-        else if (method === 'getSettings') resolve({ returnValue: true, notify: notifyOn, lastCheck: null, scheduled: true, bootStart: installed ? bootOn : null, language: langSetting });
+        else if (method === 'getSettings') resolve(Object.assign({ returnValue: true, notify: notifyOn, lastCheck: null, scheduled: true, bootStart: installed ? bootOn : null, language: langSetting }, extra));
         else if (method === 'setSettings') {
           if (params.language) langSetting = params.language;
           if (typeof params.notify === 'boolean') notifyOn = params.notify;
           if (typeof params.bootStart === 'boolean') bootOn = params.bootStart;
-          resolve({ returnValue: true, notify: notifyOn, bootStart: bootOn, language: langSetting });
+          Object.keys(extra).forEach(function (k) { if (k in params) extra[k] = params[k]; });
+          resolve(Object.assign({ returnValue: true, notify: notifyOn, bootStart: bootOn, language: langSetting }, extra));
         }
         else if (method === 'getName') resolve({ returnValue: true, name: selfName, current: selfName, suggested: selfName || 'lg-oled55c15la' });
         // Like the TV: the new name shows up a few seconds later.
@@ -164,6 +167,13 @@
             { version: '1.102.3', date: '2026-09-02T10:00:00Z', latest: false },
             { version: '1.100.4', date: '2026-07-28T10:00:00Z', latest: false }
           ].map(function (v) { v.security = secOf(v.version); return v; })
+        });
+        else if (method === 'releaseNotes') resolve({
+          returnValue: true, installed: APP_VERSION,
+          releases: ['1.3.0', '1.2.2', '1.2.1', '1.2.0', '1.1.1', '1.1.0', '1.0.1', '1.0.0'].map(function (v, i) {
+            return { version: v, date: '2026-12-' + (29 - i) + 'T10:00:00Z', notes: '### New\n- **Something new:** what it does, in a line or two, long enough to wrap at the end of the panel on a TV screen.\n- Something else, with `code`.\n\n### Fixed\n- A [bug](https://example.com).' +
+              (i ? '' : new Array(14).join('\n- One more fix, to make these notes longer than the panel.')) };
+          })
         });
         else if (method === 'updateStatus') resolve({ returnValue: true, job: mockJob() });
         else if (method === 'status' && (!installed || jobRunning())) resolve({ returnValue: false, errorText: 'tailscaled is not running' });

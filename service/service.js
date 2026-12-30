@@ -23,6 +23,7 @@ try { updater.ensureInitScript(); } catch (e) { console.error('boot script: ' + 
 var checker = require('./checker');
 var i18n = require('./i18n');
 var security = require('./security');
+var news = require('./news');
 
 var service = new Service(pkg.name);
 
@@ -112,7 +113,8 @@ function summarizeNode(n) {
   };
 }
 
-function summarizeStatus(st) {
+// `prefs`: the exit node set there may have left the tailnet.
+function summarizeStatus(st, prefs) {
   var peers = Object.keys(st.Peer || {}).map(function (k) {
     return summarizeNode(st.Peer[k]);
   });
@@ -129,7 +131,7 @@ function summarizeStatus(st) {
     tailnet: { name: tailnet.Name || '', magicDNSSuffix: tailnet.MagicDNSSuffix || '' },
     self: summarizeNode(st.Self),
     peers: peers,
-    exitNodeId: exitNode ? exitNode.id : '',
+    exitNodeId: (prefs && prefs.ExitNodeID) || (exitNode ? exitNode.id : ''),
     health: st.Health || []
   };
 }
@@ -166,8 +168,15 @@ register('getInfo', function () {
   });
 });
 
+function readStatus() {
+  return Promise.all([
+    localApi('GET', 'status'),
+    localApi('GET', 'prefs').catch(function () { return null; })
+  ]).then(function (r) { return summarizeStatus(r[0], r[1]); });
+}
+
 register('status', function () {
-  return localApi('GET', 'status').then(summarizeStatus);
+  return readStatus();
 });
 
 // Disco ping (the path Tailscale itself uses): latency, and whether the
@@ -199,22 +208,45 @@ register('setRunning', function (params) {
 // LAN access stays allowed, so the TV remains reachable from home (SSH,
 // casting, DLNA). Works on webOS even without kernel policy routing:
 // tailscaled binds its own sockets to the physical interface.
-register('setExitNode', function (params) {
-  if (typeof params.id !== 'string') {
-    throw new Error('"id" must be a string (empty to stop using an exit node)');
-  }
+function setExitNode(id) {
   var prefs = {
-    ExitNodeID: params.id,
+    ExitNodeID: id,
     ExitNodeIDSet: true,
     ExitNodeIP: '',
     ExitNodeIPSet: true
   };
-  if (params.id) {
+  if (id) {
     prefs.ExitNodeAllowLANAccess = true;
     prefs.ExitNodeAllowLANAccessSet = true;
   }
-  return localApi('PATCH', 'prefs', prefs).then(function () { return { id: params.id }; });
+  return localApi('PATCH', 'prefs', prefs).then(function () { return { id: id }; });
+}
+
+register('setExitNode', function (params) {
+  if (typeof params.id !== 'string') {
+    throw new Error('"id" must be a string (empty to stop using an exit node)');
+  }
+  return setExitNode(params.id);
 });
+
+// Called by update-check.sh when the exit node in use has been offline for a
+// minute: Tailscale keeps sending it the traffic, so the TV is left without
+// internet (what goes over IPv6 may still work: webOS keeps its own route). Depending on the settings, says so on the TV or turns it off.
+// {test:true} only shows the message.
+register('exitNodeOffline', function (params) {
+  if (params.test) return checker.notifyExitNode('test', !!params.off).then(function () { return { done: true }; });
+  return readStatus().then(function (st) {
+    var node = st.peers.filter(function (p) { return p.id === st.exitNodeId; })[0];
+    if (st.backendState !== 'Running' || !node || node.online) return { done: false };
+    var off = checker.getSettings().exitAutoOff;
+    return (off ? setExitNode('') : Promise.resolve())
+      .then(function () { return checker.notifyExitNode(node.hostName, off); })
+      .then(function () { return { done: true, turnedOff: off }; });
+  });
+});
+
+// What's new in the latest versions of this app.
+register('releaseNotes', function () { return news.releases(); });
 
 // Starts an interactive login; the URL then appears in status().authURL.
 // {name} first sets the name this TV gets in the tailnet.
@@ -456,6 +488,9 @@ register('getSettings', function () {
 
 // {notify: bool} turns the update notifications on or off;
 // {language: 'auto' | 'it' | ...} is the language of the notifications;
+// {exitAutoOff: bool} turns the exit node off by itself when it goes offline;
+// {showNews: bool} shows the release notes after an update of the app, and
+// {newsSeen: version} is the last version they were shown for;
 // {bootStart: bool} chooses whether Tailscale starts with the TV.
 register('setSettings', function (params) {
   if (process.getuid() !== 0) throw new Error('The service needs root access to change settings');

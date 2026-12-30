@@ -11,13 +11,23 @@
 
   function isVisible(el) {
     var r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && !el.disabled;
+    return r.width > 0 && r.height > 0 && !el.disabled && !isCovered(el, r);
   }
 
-  // Inside an open overlay only its own elements are reachable.
+  // The root access notice lies over the end of the left column.
+  function isCovered(el, r) {
+    var banner = document.getElementById('banner');
+    return !banner.hidden && !banner.contains(el) && banner.parentNode.contains(el) &&
+      r.bottom > banner.getBoundingClientRect().top;
+  }
+
+  // Inside an open overlay, or an open menu, only its own elements are reachable.
+  function scope() {
+    return document.querySelector('.overlay:not([hidden])') || document.querySelector('.menu:not([hidden])') || document;
+  }
+
   function candidates() {
-    var scope = document.querySelector('.overlay:not([hidden])') || document;
-    return Array.prototype.filter.call(scope.querySelectorAll('.focusable'), isVisible);
+    return Array.prototype.filter.call(scope().querySelectorAll('.focusable'), isVisible);
   }
 
   function focusEl(el) {
@@ -40,7 +50,17 @@
     }
   }
 
+  // Release notes have nothing to focus: up and down scroll them first.
+  function scrollNotes(dir) {
+    var box = (dir === 'up' || dir === 'down') && document.querySelector('.overlay:not([hidden]) .notes');
+    if (!box) return false;
+    var before = box.scrollTop;
+    box.scrollTop += dir === 'down' ? 140 : -140;
+    return box.scrollTop !== before;
+  }
+
   function move(dir) {
+    if (scrollNotes(dir)) return;
     var list = candidates();
     var cur = document.activeElement;
     if (list.indexOf(cur) < 0) { focusEl(list[0]); return; }
@@ -93,10 +113,12 @@
 
   document.addEventListener('mouseover', function (e) {
     var el = e.target.closest && e.target.closest('.focusable');
-    if (el && el !== document.activeElement) el.focus({ preventScroll: true });
+    if (el && el !== document.activeElement && scope().contains(el)) el.focus({ preventScroll: true });
   });
 
   window.Nav = {
+    isVisible: isVisible,
+    scope: scope,
     focusFirst: function () { focusEl(candidates()[0]); },
     focusKey: function (key) {
       var el = document.querySelector('.focusable[data-key="' + key + '"]');

@@ -51,9 +51,11 @@ var CHECK_SCRIPT = require('path').join(__dirname, 'update-check.sh');
 
 // language: 'auto' (the TV's) or one of i18n.LANGS, chosen in the app.
 // pendingSince: news found, not notified yet.
+// newsSeen: the app version whose release notes were last shown.
 var DEFAULTS = {
   notify: true, lastCheck: null, pendingSince: null, notifiedVersion: null,
-  notifiedSecurity: null, appNotifiedVersion: null, language: 'auto'
+  notifiedSecurity: null, appNotifiedVersion: null, language: 'auto',
+  exitAutoOff: false, showNews: true, newsSeen: null
 };
 
 function loadSettings() {
@@ -172,15 +174,31 @@ function appUpdate(force) {
 // In the language chosen in the app (the TV's by default). Short button
 // labels: longer ones scroll inside the button.
 function alertFor(title, text, vars, launch) {
+  return alertWith(title, text, vars, function (t) {
+    return [
+      { label: t('open'), onclick: 'luna://com.webos.applicationManager/launch', params: launch },
+      { label: t('later') }
+    ];
+  });
+}
+
+// The exit node in use is offline: `off` when it was turned off already.
+function notifyExitNode(name, off) {
+  return alertWith('exitTitle', off ? 'exitOffText' : 'exitText', { name: name }, function (t) {
+    return off ? [{ label: t('ok') }] : [
+      { label: t('exitStop'), onclick: 'luna://' + SERVICE_ID + '/setExitNode', params: { id: '' } },
+      { label: t('exitKeep') }
+    ];
+  });
+}
+
+function alertWith(title, text, vars, buttons) {
   return i18n.resolve(loadSettings().language).then(function (lang) {
     var t = i18n.notifyTexts(lang);
     return createAlert({
       sourceId: APP_ID,
       message: '<b>' + esc(t(title)) + '</b><br/>' + esc(t(text, vars)),
-      buttons: [
-        { label: t('open'), onclick: 'luna://com.webos.applicationManager/launch', params: launch },
-        { label: t('later') }
-      ]
+      buttons: buttons(t)
     });
   });
 }
@@ -247,6 +265,7 @@ function backgroundCheck(checkUpdate, params) {
   var news = [];  // [{ name, send, done }]
   var failed = false;
   return checkUpdate(true).then(function (update) {
+    if (update.latestError) throw new Error(update.latestError);
     s.lastCheck = new Date().toISOString();
     result.update = update;
     var sec = update.security;
@@ -292,18 +311,25 @@ function skipVersion(version) {
 
 function getSettings() {
   var s = loadSettings();
-  return { notify: s.notify, lastCheck: s.lastCheck, scheduled: loopRunning(), language: s.language };
+  return {
+    notify: s.notify, lastCheck: s.lastCheck, scheduled: loopRunning(), language: s.language,
+    exitAutoOff: s.exitAutoOff, showNews: s.showNews, newsSeen: s.newsSeen
+  };
 }
 
 function setSettings(params) {
   var s = loadSettings();
-  if (typeof params.notify === 'boolean') s.notify = params.notify;
+  ['notify', 'exitAutoOff', 'showNews'].forEach(function (k) {
+    if (typeof params[k] === 'boolean') s[k] = params[k];
+  });
+  if (typeof params.newsSeen === 'string') s.newsSeen = params.newsSeen;
   if (params.language === 'auto' || i18n.LANGS.indexOf(params.language) >= 0) s.language = params.language;
   saveSettings(s);
   return getSettings();
 }
 
 module.exports = {
+  notifyExitNode: notifyExitNode,
   skipVersion: skipVersion,
   appUpdate: appUpdate,
   ensureInstalled: ensureInstalled,

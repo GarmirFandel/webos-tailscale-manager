@@ -64,7 +64,14 @@
     updateAt: 0,
     // Install/update job from the service: { state, step, progress, error, version }
     job: null,
-    // Service settings: { notify, scheduled, bootStart, language }
+    // Exit node menu open in the TV card, and the node being switched to.
+    exitMenu: false,
+    exitTarget: null,
+    // What's new: { loading } | { installed, releases: [{ version, date, notes }] },
+    // and the version whose notes are open.
+    news: null,
+    notesVersion: null,
+    // Service settings: { notify, scheduled, bootStart, language, exitAutoOff, showNews, newsSeen }
     settings: null,
     // Root access being requested (true at launch until the automatic
     // attempt is over): a quiet note instead of the warning banner.
@@ -153,6 +160,7 @@
     pulse: 'M3 12 H7 L10 5 L14 19 L17 12 H21',
     plus: 'M12 5 V19 M5 12 H19',
     check: 'M5 12 L10 17 L19 7',
+    down: 'M5 9 L12 16 L19 9',
     chevron: 'M9 5 L16 12 L9 19',
     chart: 'M4 4 V20 H20 M7 15 L11 10 L14 13 L19 7',
     // Triangle with an exclamation mark (the dot: a zero-length line, round cap).
@@ -167,7 +175,7 @@
     'exit-use': 'external', 'exit-stop': 'close', settings: 'settings',
     logout: 'logout', 'logout-confirm': 'logout',
     'open-hbc': 'external', ping: 'pulse', 'ping-test': 'chart', 'ping-again': 'refresh', qr: 'qr',
-    'add-account': 'plus', reauth: 'refresh'
+    'add-account': 'plus', retry: 'refresh', reauth: 'refresh'
   };
 
   function icon(name, cls) {
@@ -256,9 +264,10 @@
     return (new Date(iso).getTime() - Date.now()) / 86400000;
   }
 
+  // [label, value, true (monospace) or a class]
   function kvList(rows) {
     return '<dl class="kv">' + rows.filter(function (r) { return r; }).map(function (r) {
-      return '<dt>' + esc(r[0]) + '</dt><dd' + (r[2] ? ' class="mono"' : '') + '>' + esc(r[1]) + '</dd>';
+      return '<dt>' + esc(r[0]) + '</dt><dd' + (r[2] ? ' class="' + (r[2] === true ? 'mono' : r[2]) + '"' : '') + '>' + esc(r[1]) + '</dd>';
     }).join('') + '</dl>';
   }
 
@@ -300,8 +309,11 @@
   function renderState() {
     var label, cls;
     if (notInstalled()) { label = t('Not installed'); cls = 'state-muted'; }
-    else if (state.statusError) { label = t('Not running'); cls = 'state-bad'; }
-    else if (!state.status) { label = t('Loading…'); cls = 'state-muted'; }
+    else if (state.statusError && peersMode() !== 'loading') {
+      // Off on purpose, when the TV does not start it.
+      var off = !!state.settings && state.settings.bootStart === false;
+      label = off ? t('Off') : t('Not running'); cls = off ? 'state-muted' : 'state-bad';
+    } else if (!state.status || state.statusError) { label = t('Loading…'); cls = 'state-muted'; }
     else {
       var s = STATES[backend()] || [backend(), 'state-muted'];
       label = t(s[0]); cls = s[1];
@@ -327,52 +339,131 @@
       $('app-version').textContent = 'v' + state.info.serviceVersion;
     }
     var noRoot = !!(state.info && !state.info.elevated);
-    $('topnote').hidden = !(noRoot && state.elevating);
+    var mode = peersMode();
+    $('topnote').hidden = !(noRoot && state.elevating) || mode === 'elevating';
     var banner = $('banner');
-    if (noRoot && !state.elevating) {
-      banner.hidden = false;
-      setHtml(banner,
-        '<span>' + esc(t('The service has no root access, so Tailscale can only be viewed, not controlled.')) + '</span>' +
+    // With nothing to view, the same button is in the middle of the screen.
+    banner.hidden = !noRoot || state.elevating || mode === 'noroot';
+    if (!banner.hidden) {
+      setHtml(banner, '<p>' + icon('warning') + '<span>' + esc(t('The service has no root access, so Tailscale can only be viewed, not controlled.')) + '</span></p>' +
         button('elevate', t('Grant root access'), 'btn-primary'));
-    } else {
-      banner.hidden = true;
     }
+  }
+
+  function keyRow(iso) {
+    if (!iso) return [t('Key'), t('No expiry')];
+    var d = daysUntil(iso);
+    return d < 0 ? [t('Key'), t('Expired'), 'bad'] : d < 1 ? [t('Key'), t('Expires today'), 'bad']
+      : [t('Key'), t('Expires in {n} days', { n: Math.ceil(d) }), d < KEY_EXPIRY_WARN_DAYS ? 'warned' : ''];
+  }
+
+  // --- Exit node: the preferred one stays in the TV card also while off ---
+
+  // Each account has its own: { id, name } or null.
+  function exitPrefKey() { return 'exit.' + ((state.profiles && state.profiles.currentId) || ''); }
+  function exitPref() {
+    try { return JSON.parse(loadPref(exitPrefKey(), 'null')); } catch (e) { return null; }
+  }
+  function saveExitPref(p) { savePref(exitPrefKey(), JSON.stringify({ id: p.id, name: p.hostName })); }
+
+  // The one in use (chosen here, in a device's panel or elsewhere) becomes the preferred one.
+  function rememberExitNode() {
+    var p = state.status && !state.statusError && state.profiles && findPeer(state.status.exitNodeId);
+    var pref = exitPref();
+    if (p && !state.exitTarget && !(pref && pref.id === p.id && pref.name === p.hostName)) saveExitPref(p);
+  }
+
+  function exitNodes() {
+    var list = (state.status ? state.status.peers : []).filter(function (p) { return p.exitNodeOption; });
+    // The user's own devices first, then Mullvad's by location.
+    return list.filter(function (p) { return !p.mullvad; }).concat(list.filter(function (p) { return p.mullvad; }).sort(byLocation));
+  }
+
+  function byLocation(a, b) { return (a.location || a.hostName) < (b.location || b.hostName) ? -1 : 1; }
+
+  // What the row shows: { id, name, peer (null: not in the tailnet), on }, or
+  // null when no device of the tailnet can be an exit node.
+  function exitChoice() {
+    var st = state.status;
+    if (!st || !st.self || state.statusError || notInstalled() || !loggedIn()) return null;
+    var pref = exitPref();
+    var id = state.exitTarget || st.exitNodeId || (pref && pref.id) || '';
+    var on = !!st.exitNodeId;
+    var peer = findPeer(id);
+    // Disconnected, the devices may be unknown: the preferred one is enough.
+    if (!on && !exitNodes().length && !(backend() !== 'Running' && pref)) return null;
+    if (!on && backend() === 'Running' && !(peer && peer.exitNodeOption)) return { id: '', name: '', peer: null, on: false };
+    return { id: id, name: peer ? peer.hostName : pref && pref.id === id ? pref.name : t('Unknown device'), peer: peer, on: on };
+  }
+
+  function renderExit() {
+    var c = exitChoice();
+    var pending = isPending('exit-toggle');
+    var w = canWrite() && backend() === 'Running';
+    if (!c || !(w || pending) || state.overlay) state.exitMenu = false;
+    $('self-exit').hidden = !c;
+    $('exit-menu').hidden = !state.exitMenu;
+    if (!c) return;
+    var on = pending ? state.pending.on : c.on;
+    var online = !!(c.peer && c.peer.online);
+    var label = c.id ? c.name : t('Choose…');
+    setHtml($('exit-row'), '<span class="exit-label">' + esc(t('Exit node')) + '</span>' +
+      '<button class="exit-select focusable" data-key="exit-menu" data-action="exit-menu" aria-haspopup="true"' + (w && !pending ? '' : ' disabled') + '>' +
+      (c.id ? '<span class="dot' + (online ? ' on' : '') + '"></span>' : '') + '<span class="exit-name">' + esc(label) + '</span>' + icon('down') + '</button>' +
+      '<button class="mini-switch focusable" role="switch" aria-checked="' + on + '" aria-label="' + esc(t('Exit node')) + '" data-key="exit-toggle" data-action="exit-toggle"' +
+      (pending || (w && c.id && (online || c.on)) ? '' : ' disabled') + '><span class="switch' + (on ? ' on' : '') + '"><span class="knob">' +
+      (pending ? spinner() : '') + '</span></span></button>');
+    if (!state.exitMenu) return;
+    var menu = $('exit-menu');
+    setHtml(menu, exitNodes().map(function (p) {
+      return '<button class="menu-item focusable" data-key="exit-' + esc(p.id) + '" data-action="exit-pick" data-id="' + esc(p.id) + '"' +
+        (p.online ? '' : ' disabled') + '>' + checkSlot(p.id === c.id) + '<span class="exit-name">' + esc(p.hostName) + '</span>' +
+        '<span class="menu-note">' + esc(p.online ? p.location || '' : t('Offline')) + '</span></button>';
+    }).join(''));
+    // Upwards when there is no room below.
+    menu.className = 'menu';
+    if (menu.getBoundingClientRect().bottom > 1050) menu.className = 'menu up';
   }
 
   function renderSelf() {
     var st = state.status;
     var title, html;
     if (notInstalled()) {
-      title = '<h2>' + esc(t('Not installed')) + '</h2>';
-      html = '<p class="muted">' + esc(t('Install the latest stable version of Tailscale from pkgs.tailscale.com. It starts automatically with the TV.')) + '</p>';
+      title = '<h2>Tailscale</h2>';
+      html = kvList([[t('Available'), state.update.latest || '—']]);
     } else if (state.statusError) {
       title = '<h2>Tailscale</h2>';
-      html = '<p class="muted">' + esc(state.statusError) + '</p>' + kvList([[t('Version'), versionText()]]);
+      html = kvList([[t('Version'), versionText()]]);
     } else if (!st || !st.self) {
-      title = '<h2>…</h2>';
+      title = '<h2>Tailscale</h2>';
       html = '';
     } else {
       var self = st.self;
-      var exit = findPeer(st.exitNodeId);
       title = '<h2>' + esc(self.hostName) + '</h2><div class="subtitle">' + esc(t('This TV')) + '</div>';
       html = kvList([
         ['IPv4', ipv4(self) || '—', true],
         ['IPv6', ipv6(self) || '—', true],
         [t('DNS name'), self.dnsName || '—'],
         [t('Tailnet'), st.tailnet.name || '—'],
-        [t('Exit node'), exit ? exit.hostName + (exit.mullvad && exit.location ? ' (' + exit.location + ')' : '') : t('None')],
-        [t('Version'), versionText()]
+        [t('Version'), versionText()],
+        loggedIn() || self.keyExpiry ? keyRow(self.keyExpiry) : null
       ]);
     }
     setHtml($('self-title'), title);
     setHtml($('self-body'), html);
 
+    // At most two at a time, the known vulnerabilities first (in red).
     var warnings = [];
+    var danger = '';
     var sec = state.update && state.update.security;
     if (vulnerable(sec) && !notInstalled()) {
-      warnings.push(t('Tailscale {v} has known security vulnerabilities. Update to {latest}.', { v: state.update.installed, latest: state.update.latest }));
+      danger = t('Tailscale {v} has known security vulnerabilities. Update to {latest}.', { v: versionText(), latest: state.update.latest || sec.fixed });
     }
     if (st && st.self && !state.statusError && !notInstalled()) {
+      var exit = exitChoice();
+      if (exit && exit.on && !(exit.peer && exit.peer.online) && backend() === 'Running' && !state.exitTarget) {
+        warnings.push(t('{name} is offline: as long as it is the exit node, this TV may have no internet.', { name: exit.name }));
+      }
       if (st.self.keyExpiry) {
         var days = daysUntil(st.self.keyExpiry);
         if (days < 0) warnings.push(t('The key of this TV has expired: log in again to reconnect.'));
@@ -381,9 +472,14 @@
           warnings.push(t('The key of this TV expires in {n} days. Renew it, or turn off key expiry for this TV in the Tailscale admin console.', { n: Math.ceil(days) }));
         }
       }
-      (st.health || []).filter(function (h) { return !WEBOS_HEALTH.test(h) && !(vulnerable(sec) && /security update/i.test(h)); })
-        .slice(0, 2).forEach(function (h) { warnings.push(h); });
+      // While disconnected Tailscale complains about what it is not connected to.
+      (backend() === 'Stopped' ? [] : st.health || []).filter(function (h) {
+        return !WEBOS_HEALTH.test(h) && !(vulnerable(sec) && /security update/i.test(h));
+      }).forEach(function (h) { warnings.push(h); });
     }
+    warnings = warnings.slice(0, danger ? 1 : 2);
+    $('self-danger').hidden = !danger;
+    $('self-danger').textContent = danger;
     var warn = $('self-warn');
     warn.hidden = !warnings.length;
     setHtml(warn, warnings.map(function (w) { return '<p>' + esc(w) + '</p>'; }).join(''));
@@ -397,7 +493,12 @@
       '<span class="switch' + (on ? ' on' : '') + '"><span class="knob"></span></span></button>';
   }
 
-
+  // A settings row that opens another panel. `label` and `desc` are HTML.
+  function linkRow(key, action, label, desc, extra) {
+    return '<button class="toggle focusable" data-key="' + key + '" data-action="' + action + '"' + (extra || '') +
+      '><span class="toggle-text"><span class="toggle-label">' + label + '</span><span class="toggle-desc">' + desc +
+      '</span></span>' + icon('chevron', 'chevron') + '</button>';
+  }
 
   function currentProfile() {
     var p = state.profiles;
@@ -524,33 +625,30 @@
     var html = '';
     if (!notInstalled() && !state.statusError) {
       var cur = currentProfile();
-      html += '<button class="toggle focusable" data-key="accounts" data-action="accounts" data-default><span class="toggle-text">' +
-        '<span class="toggle-label">' + esc(t('Accounts')) + '</span><span class="toggle-desc">' +
-        esc(cur ? (accountCount() > 1 ? t('{name} · {n} accounts on this TV', { name: cur.name, n: accountCount() }) : cur.name) : t('Not logged in')) +
-        '</span></span>' + icon('chevron', 'chevron') + '</button>';
+      html += linkRow('accounts', 'accounts', esc(t('Accounts')),
+        esc(cur ? (accountCount() > 1 ? t('{name} · {n} accounts on this TV', { name: cur.name, n: accountCount() }) : cur.name) : t('Not logged in')), ' data-default');
     }
     if (state.status && state.status.self && !state.statusError && loggedIn()) {
-      html += '<button class="toggle focusable" data-key="device-name" data-action="rename"><span class="toggle-text">' +
-        '<span class="toggle-label">' + esc(t('Device name')) + '</span><span class="toggle-desc">' +
-        esc(t('{name} · the name of this TV in the tailnet', { name: state.status.self.hostName })) + '</span></span>' + icon('chevron', 'chevron') + '</button>';
+      html += linkRow('device-name', 'rename', esc(t('Device name')),
+        esc(t('{name} · the name of this TV in the tailnet', { name: state.status.self.hostName })));
     }
-    html += '<button class="toggle focusable" data-key="language" data-action="language"><span class="toggle-text">' +
-      '<span class="toggle-label">' + esc(t('Language')) + '</span><span class="toggle-desc">' +
-      esc(languageChoice() === 'auto' ? t('Same as the TV ({lang})', { lang: I18N.NAMES[I18N.lang] }) : I18N.NAMES[I18N.lang]) +
-      '</span></span>' + icon('chevron', 'chevron') + '</button>';
+    html += linkRow('language', 'language', esc(t('Language')),
+      esc(languageChoice() === 'auto' ? t('Same as the TV ({lang})', { lang: I18N.NAMES[I18N.lang] }) : I18N.NAMES[I18N.lang]));
+    html += linkRow('news', 'news', esc(t("What's new")), esc(t('What changed in the latest versions of this app.')));
     if (!notInstalled() && state.update && state.update.installed) {
-      html += '<button class="toggle focusable" data-key="versions" data-action="versions"><span class="toggle-text">' +
-        '<span class="toggle-label">' + esc(t('Tailscale version')) +
-        (vulnerable(state.update.security) ? '<span class="tag tag-bad version-tag">' + esc(t('Known vulnerability')) + '</span>' : '') +
-        '</span><span class="toggle-desc">' +
-        esc(t('{v} installed · choose another version', { v: state.update.installed })) + '</span>' +
-        '</span>' + icon('chevron', 'chevron') + '</button>';
+      html += linkRow('versions', 'versions', esc(t('Tailscale version')) +
+        (vulnerable(state.update.security) ? '<span class="tag tag-bad version-tag">' + esc(t('Known vulnerability')) + '</span>' : ''),
+        esc(t('{v} installed · choose another version', { v: state.update.installed })));
     }
     if (s.bootStart !== null && s.bootStart !== undefined) {
       html += toggle('toggle-boot', t('Start with the TV'), t('Tailscale starts by itself when the TV turns on.'), s.bootStart, !root);
     }
     html += toggle('toggle-notify', t('Update notifications'),
       t('A TV notification when Tailscale or this app has a new version.'), s.notify, !root);
+    if (exitChoice()) {
+      html += toggle('toggle-exit-off', t('Turn off the exit node if it goes offline'),
+        t('Otherwise a message on the TV asks what to do.'), s.exitAutoOff, !root);
+    }
     setHtml($('settings-toggles'), html);
 
     var buttons = '';
@@ -560,41 +658,115 @@
     setHtml($('settings-info'), (state.actionError ? '<p class="error">' + esc(state.actionError) + '</p>' : '') + '<p class="legal">' + esc(t('Unofficial app, not affiliated with Tailscale Inc. Tailscale is a registered trademark of Tailscale Inc.')) + '</p>');
   }
 
+  // --- What's new ---
+
+  // The Markdown of the release notes: headings, lists, bold, code and links (as text).
+  function notesHtml(md) {
+    var html = '', list = false;
+    function inline(x) {
+      return esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<span class="mono">$1</span>')
+        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1');
+    }
+    String(md).split('\n').forEach(function (line) {
+      var item = /^\s*[-*] +(.*)/.exec(line);
+      if (!!item !== list && (item || line.trim())) { html += item ? '<ul>' : '</ul>'; list = !!item; }
+      if (item) html += '<li>' + inline(item[1]) + '</li>';
+      else if (/^#+ /.test(line)) html += '<h3>' + inline(line.replace(/^#+ /, '')) + '</h3>';
+      else if (line.trim()) html += '<p>' + inline(line) + '</p>';
+    });
+    return html + (list ? '</ul>' : '');
+  }
+
+  function newsToggle(desc) {
+    var s = state.settings || {};
+    return toggle('toggle-news', t("Show what's new after an update"), desc, s.showNews, !isRoot() || state.busy);
+  }
+
+  function renderNews() {
+    var n = state.news;
+    if (state.overlay === 'news') {
+      var list = n && n.releases || [];
+      setHtml($('news-list'), newsToggle(t('A message the first time a new version of the app is opened.')) +
+        (!n || n.loading ? '<p class="note">' + spinner() + esc(t('Loading the versions…')) + '</p>' : '') + list.map(function (x) {
+          return linkRow('news-' + esc(x.version), 'notes', esc(t('Version {v}', { v: x.version })) +
+            (x.version === n.installed ? '<span class="tag tag-strong version-tag">' + esc(t('Installed')) + '</span>' : ''),
+            esc(formatDate(x.date)), ' data-version="' + esc(x.version) + '"' + (x === list[0] ? ' data-default' : ''));
+        }).join(''));
+    }
+    if (state.overlay !== 'notes') return;
+    var rel = ((n && n.releases) || []).filter(function (x) { return x.version === state.notesVersion; })[0];
+    if (!rel) return;
+    // By itself after an update: no way back, and the switch not to see it again.
+    var alone = !state.stack.length;
+    $('notes-back').hidden = alone;
+    $('notes-title').textContent = alone ? t("What's new in version {v}", { v: rel.version }) : t('Version {v}', { v: rel.version });
+    setHtml($('notes-text'), (alone || !rel.date ? '' : '<p class="muted">' + esc(formatDate(rel.date)) + '</p>') + notesHtml(rel.notes));
+    $('notes-toggle').hidden = !alone;
+    if (alone) setHtml($('notes-toggle'), newsToggle(t('Turn this off to stop showing messages like this one at launch.')));
+  }
+
+  function loadNews() {
+    if (state.news && !state.news.loading) return Promise.resolve();
+    state.news = { loading: true };
+    return Luna.service('releaseNotes').then(function (res) { state.news = res; })
+      .catch(function () { state.news = null; });
+  }
+
+  // The first launch of a new version shows its notes, once.
+  function showNewsOnce() {
+    var s = state.settings;
+    var v = state.info && state.info.serviceVersion;
+    if (!s || !v || !isRoot() || s.newsSeen === v || state.overlay) return;
+    // No version seen yet: 1.3.0 is the first to remember it, so an earlier
+    // update check tells an update from a new installation.
+    var updated = s.newsSeen || s.lastCheck;
+    function seen() { return Luna.service('setSettings', { newsSeen: v }).then(function (res) { state.settings = res; }).catch(function () {}); }
+    if (!updated || !s.showNews) return seen();
+    return loadNews().then(function () {
+      var there = state.news && (state.news.releases || []).some(function (x) { return x.version === v; });
+      // Another panel was opened meanwhile: at the next launch.
+      if (!there || state.overlay || state.exitMenu) return;
+      openOverlay('notes', { notesVersion: v });
+      return seen();
+    });
+  }
+
   // `ok` null: the last check failed.
   function checkRow(key, ok, failed) {
     var checking = isPending(key);
     return '<div class="actions-row uptodate"><span class="uptodate-text">' +
-      (checking ? spinner() + esc(state.pending.label) : ok ? icon('check') + esc(ok) : esc(failed)) + '</span>' +
+      (checking ? spinner() + esc(state.pending.label) : ok ? icon('check') + esc(ok) : icon('close', 'failed') + esc(failed)) + '</span>' +
       '<button class="btn square-btn focusable" data-key="' + key + '" data-action="' + key + '" aria-label="' + esc(t('Check for updates')) + '"' +
       (state.busy && !checking ? ' disabled' : '') + '>' + icon('refresh') + '</button></div>';
   }
 
+  // An update: the text, and a small button to get it. `bad`: the installed
+  // version has known vulnerabilities.
+  function updateRow(key, text, label, ic, disabled, bad) {
+    return '<div class="actions-row uptodate"><span class="uptodate-text news' + (bad ? ' bad' : '') + '">' + icon('warning') + esc(text) + '</span>' +
+      '<button class="btn btn-primary square-btn focusable" data-key="' + key + '" data-action="' + key + '" aria-label="' + esc(label) + '"' +
+      (disabled ? ' disabled' : '') + '>' + icon(ic) + '</button></div>';
+  }
+
+  // One row for Tailscale, one for this app: the update, or "up to date" with
+  // a small button to check again (also after a check that failed).
   function renderActions() {
-    var w = canWrite();
-    var b = state.statusError ? null : backend();
-    var root = isRoot() && !state.busy;
     var html = '';
-    if (notInstalled()) html += button('install', t('Install Tailscale'), 'btn-primary', !root);
-    else if (state.statusError && state.update && state.update.installed &&
-             !(state.job && state.job.state === 'running')) {
-      html += button('start-daemon', t('Start Tailscale'), 'btn-primary', !root);
-    }
-    // One row for Tailscale, one for this app: the update, or "up to date" with
-    // a small button to check again (also after a check that failed).
     var u = state.update;
     if (u && u.updateAvailable) {
-      html += button('update', t('Update to {v}', { v: u.latest }), 'btn-primary', !root);
+      html += updateRow('update', t('Tailscale {v} available', { v: u.latest }), t('Update to {v}', { v: u.latest }), 'download',
+        !isRoot() || state.busy, vulnerable(u.security));
     } else if (u && !notInstalled() && (u.installed || (u.error && state.status && !state.statusError))) {
       html += checkRow('recheck', !u.error && u.latest ? t('Tailscale is up to date') : null, t('Tailscale: check failed'));
     }
     var a = state.app;
-    if (a && a.updateAvailable) html += button('open-hbc', t('Update app to {v}', { v: a.latest }));
+    if (a && a.updateAvailable) html += updateRow('open-hbc', t('App {v} available', { v: a.latest }), t('Update app to {v}', { v: a.latest }), 'external');
     else if (a) html += checkRow('recheck-app', a.latest ? t('App is up to date') : null, t('App: check failed'));
-    if (state.status && !state.statusError && state.status.exitNodeId) html += button('exit-stop', t('Stop using exit node'), '', !w);
     setHtml($('actions'), html);
 
     var err = $('error');
-    var text = state.actionError || state.serviceError;
+    // The middle of the screen already says it.
+    var text = state.actionError || (/^(service|noroot)$/.test(peersMode()) ? '' : state.serviceError);
     err.hidden = !text;
     err.textContent = text || '';
   }
@@ -616,28 +788,68 @@
     }).join('') + '</span>';
   }
 
-  // Disconnected or logged out: the devices make way for the one action.
+  // What takes the place of the devices, or null when they are shown.
+  function peersMode() {
+    if (notInstalled()) return 'missing';
+    if (state.statusError) {
+      if (state.elevating) return state.info && !state.info.elevated ? 'elevating' : 'loading';
+      if (state.serviceError) return 'service';
+      if (!isRoot()) return 'noroot';
+      if (state.update && state.update.installed && !(state.job && state.job.state === 'running')) return 'down';
+      return state.update && state.update.error ? 'service' : 'loading';
+    }
+    var b = backend();
+    if (!b) return 'loading';
+    if (b === 'NoState') return 'loading';
+    return b === 'Running' ? null : b;
+  }
+
+  // No icon: a spinner. `text` is HTML.
+  function bigMessage(ic, title, text, btn) {
+    return (ic ? icon(ic, 'big-icon') : spinner('big-spinner')) + '<h2>' + esc(title) + '</h2>' + (text ? '<p>' + text + '</p>' : '') + (btn || '');
+  }
+
+  // Nothing to list: the devices make way for the one thing to do.
   function renderPeersOff() {
-    var b = state.statusError ? null : backend();
-    var off = b === 'Stopped' || b === 'NeedsLogin' || b === 'NeedsMachineAuth';
-    $('peers-off').hidden = !off;
-    $('peer-grid').hidden = off;
-    if (!off) return false;
+    var mode = peersMode();
+    $('peers-off').hidden = !mode;
+    $('peer-grid').hidden = !!mode;
+    if (!mode) return false;
     $('peer-count').textContent = '';
     setHtml($('peer-filter'), '');
     var w = canWrite();
+    var root = isRoot() && !state.busy;
     var tailnet = state.status && state.status.tailnet ? state.status.tailnet.name : '';
-    setHtml($('peers-off'), b === 'NeedsMachineAuth'
-      ? icon('login', 'big-icon') + '<h2>' + esc(t('Waiting for approval')) + '</h2><p>' +
-        esc(t('Approve this TV in the Tailscale admin console (Machines page). It connects by itself once approved.')) + '</p>'
-      : b === 'Stopped'
-      ? icon('power', 'big-icon') + '<h2>' + esc(t('Not connected')) + '</h2><p>' +
-        (tailnet ? th('Connect again to talk to the other devices in the {tailnet} tailnet.', { tailnet: '<b>' + esc(tailnet) + '</b>' })
-          : esc(t('Connect again to talk to the other devices in your tailnet.'))) + '</p>' +
-        button('connect', t('Connect'), 'btn-primary', !w)
-      : icon('login', 'big-icon') + '<h2>' + esc(t('Log in to Tailscale')) + '</h2><p>' +
-        esc(t('Log in with your phone to add this TV to your tailnet.')) + '</p>' +
+    var retry = button('retry', t('Try again'), 'btn-primary', state.busy);
+    var html;
+    if (mode === 'loading') html = bigMessage('', t('Loading…'));
+    else if (mode === 'elevating') html = bigMessage('', t('Getting root access…'));
+    else if (mode === 'Starting') html = bigMessage('', t('Connecting…'), esc(t('The devices show up here once connected.')));
+    else if (mode === 'service') {
+      html = bigMessage('warning', t('The app service does not answer'), esc(t('Try again in a few seconds. If it stays like this, restart the TV.')), retry);
+    } else if (mode === 'noroot') {
+      html = bigMessage('warning', t('Root access needed'), esc(t('Without it the app cannot install, start or control Tailscale.')),
+        button('elevate', t('Grant root access'), 'btn-primary', state.busy));
+    } else if (mode === 'missing') {
+      html = state.update.latest
+        ? bigMessage('download', t('Tailscale is not installed'), esc(t('Install the latest stable version of Tailscale from pkgs.tailscale.com. It starts automatically with the TV.')),
+          button('install', t('Install Tailscale'), 'btn-primary', !root))
+        : bigMessage('download', t('Tailscale is not installed'), esc(t('No connection to pkgs.tailscale.com. Check the network of the TV, then try again.')), retry);
+    } else if (mode === 'down') {
+      html = bigMessage('play', t('Tailscale is not running'), esc(state.settings && state.settings.bootStart === false
+        ? t('It does not start with the TV: you can change this in the settings.')
+        : t('Start it to talk to the other devices in your tailnet.')), button('start-daemon', t('Start Tailscale'), 'btn-primary', !root));
+    } else if (mode === 'NeedsMachineAuth') {
+      html = bigMessage('login', t('Waiting for approval'), esc(t('Approve this TV in the Tailscale admin console (Machines page). It connects by itself once approved.')));
+    } else if (mode === 'Stopped') {
+      html = bigMessage('power', t('Not connected'), tailnet
+        ? th('Connect again to talk to the other devices in the {tailnet} tailnet.', { tailnet: '<b>' + esc(tailnet) + '</b>' })
+        : esc(t('Connect again to talk to the other devices in your tailnet.')), button('connect', t('Connect'), 'btn-primary', !w));
+    } else {
+      html = bigMessage('login', t('Log in to Tailscale'), esc(t('Log in with your phone to add this TV to your tailnet.')),
         button('login', t('Log in'), 'btn-primary', !w));
+    }
+    setHtml($('peers-off'), html);
     return true;
   }
 
@@ -646,9 +858,7 @@
     var st = state.status;
     var everyone = st && !state.statusError ? st.peers : [];
     // Mullvad exit nodes (hundreds) get their own filter, by location.
-    var mullvad = everyone.filter(function (p) { return p.mullvad; }).sort(function (a, b) {
-      return (a.location || a.hostName) < (b.location || b.hostName) ? -1 : 1;
-    });
+    var mullvad = everyone.filter(function (p) { return p.mullvad; }).sort(byLocation);
     var peers = everyone.filter(function (p) { return !p.mullvad; });
     var online = peers.filter(function (p) { return p.online; }).length;
     $('peer-count').textContent = peers.length ? '· ' + t('{online} of {total} online', { online: online, total: peers.length }) : '';
@@ -896,6 +1106,9 @@
     renderSettings();
     renderAccounts();
     renderSwitch();
+    renderNews();
+    $('news-overlay').hidden = state.overlay !== 'news';
+    $('notes-overlay').hidden = state.overlay !== 'notes';
     renderVersions();
     $('name-overlay').hidden = state.overlay !== 'name';
     renderVersionConfirm();
@@ -915,15 +1128,12 @@
     $('logout-overlay').hidden = state.overlay !== 'logout';
   }
 
-  function isVisible(el) {
-    var r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && !el.disabled;
-  }
+  var isVisible = Nav.isVisible;
 
-  // The one thing to do on a TV without Tailscale, or not logged in yet.
+  // The one thing to do, when there is one: the big button instead of the devices, or root access.
   function nextStep() {
     return Array.prototype.filter.call(
-      document.querySelectorAll('.focusable[data-key="login"], .focusable[data-key="install"]'), isVisible)[0];
+      document.querySelectorAll('#peers-off .focusable, #banner .focusable'), isVisible)[0];
   }
 
   // Nobody chose where the focus is (launch, or the focused control went away):
@@ -936,8 +1146,8 @@
   // Keeps the focus on the same logical element across re-renders, and
   // inside the open overlay (if any).
   function restoreFocus(preferredKey) {
-    var overlay = document.querySelector('.overlay:not([hidden])');
-    var scope = overlay || document;
+    var scope = Nav.scope();
+    var overlay = scope !== document && scope; // or the exit node menu
     var next = !overlay && focusIsFree && nextStep();
     if (next) { next.focus({ preventScroll: true }); return; }
     if (preferredKey) {
@@ -962,6 +1172,7 @@
       (document.activeElement && document.activeElement.getAttribute('data-key'));
     renderState();
     renderBanner();
+    renderExit();
     renderSelf();
     renderActions();
     renderPeers();
@@ -974,7 +1185,7 @@
   function openOverlay(name, extra) {
     var key = document.activeElement && document.activeElement.getAttribute('data-key');
     // Settings and accounts stay underneath what they open.
-    if (/^(settings|accounts|versions|language|peer)$/.test(state.overlay || '')) state.stack.push({ overlay: state.overlay, focusKey: key });
+    if (/^(settings|accounts|versions|language|peer|news)$/.test(state.overlay || '')) state.stack.push({ overlay: state.overlay, focusKey: key });
     else { state.stack = []; state.returnFocusKey = key; }
     state.overlay = name;
     if (name === 'login') state.loginSawUrl = false;
@@ -1077,6 +1288,7 @@
     return Promise.all(tasks).then(function () {
       syncLanguage();
       applyLanguage();
+      rememberExitNode();
       render();
       var fast = state.overlay === 'login' || state.overlay === 'peer' || state.overlay === 'accounts';
       if (!document.hidden) pollTimer = setTimeout(refresh, fast ? POLL_FAST_MS : POLL_MS);
@@ -1205,6 +1417,16 @@
     }).then(function () { render(nextKey); });
   }
 
+  // From the TV card: '' turns the exit node off.
+  function switchExit(id) {
+    state.exitTarget = id;
+    return runPending({ key: 'exit-toggle', label: '', on: !!id }, function () {
+      return Luna.service('setExitNode', { id: id }).then(function () {
+        return waitFor(function () { return state.status && state.status.exitNodeId === id; }, 10000);
+      });
+    }).then(function () { state.exitTarget = null; rememberExitNode(); render('exit-toggle'); });
+  }
+
   function setRunning(key, on) {
     return runPending({ key: key, label: on ? t('Connecting…') : t('Disconnecting…'), on: on }, function () {
       return Luna.service('setRunning', { running: on }).then(function () {
@@ -1214,6 +1436,13 @@
         }, 15000);
       });
     });
+  }
+
+  function toggleSetting(key, name) {
+    var change = {};
+    change[name] = !(state.settings && state.settings[name]);
+    return runAction(function () { return Luna.service('setSettings', change); })
+      .then(function () { render(key); });
   }
 
   var ACTIONS = {
@@ -1226,6 +1455,43 @@
       return setRunning('conn-toggle', on)
         // Turned off: the big Connect button is the obvious next step.
         .then(function () { render(on ? 'conn-toggle' : 'connect'); });
+    },
+    'exit-menu': function () {
+      state.exitMenu = !state.exitMenu;
+      var c = exitChoice();
+      render(!state.exitMenu ? 'exit-menu' : c && c.peer && c.peer.online ? 'exit-' + c.id : '__none__');
+    },
+    'exit-pick': function (el) {
+      var p = findPeer(el.getAttribute('data-id'));
+      var c = exitChoice();
+      state.exitMenu = false;
+      if (p && c && c.on && c.id !== p.id && !state.pending) return switchExit(p.id);
+      if (p) saveExitPref(p);
+      // Off: chosen only, and the switch is the next step.
+      render(c && c.on ? 'exit-menu' : 'exit-toggle');
+    },
+    'exit-toggle': function () {
+      var c = exitChoice();
+      if (state.pending || !c || !c.id) return;
+      return switchExit(c.on ? '' : c.id);
+    },
+    news: function () {
+      openOverlay('news');
+      return loadNews().then(function () { 
+        if (state.overlay !== 'news') return;
+        // The list arrived after the panel opened: focus the latest version.
+        var first = state.news && (state.news.releases || [])[0];
+        var key = document.activeElement && document.activeElement.getAttribute('data-key');
+        render(first && key === 'news-back' ? 'news-' + first.version : undefined);
+      });
+    },
+    notes: function (el) { openOverlay('notes', { notesVersion: el.getAttribute('data-version') }); $('notes-text').scrollTop = 0; },
+    'toggle-news': function () { return toggleSetting('toggle-news', 'showNews'); },
+    'toggle-exit-off': function () { return toggleSetting('toggle-exit-off', 'exitAutoOff'); },
+    retry: function () {
+      return runPending({ key: 'retry', label: t('Checking…') }, function () {
+        return Promise.all([loadUpdate(true), loadAppUpdate(true)]);
+      });
     },
     accounts: function () { openOverlay('accounts'); },
     versions: function () {
@@ -1368,20 +1634,12 @@
     },
     qr: function () { state.showQr = !state.showQr; render('qr'); },
     install: function () { return startJob(true); },
-    'toggle-notify': function () {
-      var on = !(state.settings && state.settings.notify);
-      return runAction(function () { return Luna.service('setSettings', { notify: on }); })
-        .then(function () { render('toggle-notify'); });
-    },
-    'toggle-boot': function () {
-      var on = !(state.settings && state.settings.bootStart);
-      return runAction(function () { return Luna.service('setSettings', { bootStart: on }); })
-        .then(function () { render('toggle-boot'); });
-    },
+    'toggle-notify': function () { return toggleSetting('toggle-notify', 'notify'); },
+    'toggle-boot': function () { return toggleSetting('toggle-boot', 'bootStart'); },
     update: function () { return startJob(false); },
     'start-daemon': function () {
-      return runAction(function () { return Luna.service('startDaemon'); })
-        .then(function () { render('settings'); });
+      return runPending({ key: 'start-daemon', label: t('Starting…') }, function () { return Luna.service('startDaemon'); })
+        .then(function () { render('conn-toggle'); });
     },
     peer: function (el) { openOverlay('peer', { detailId: el.getAttribute('data-id'), ping: null, showQr: false }); },
     'exit-use': function () { return setExitNode(state.detailId); },
@@ -1455,7 +1713,25 @@
     });
   }
 
+  // A click outside an open panel closes it, like its X. Both ends of the
+  // click must be there, not the end of a drag that started inside.
+  var pressedOn = null;
+  document.addEventListener('mousedown', function (e) { pressedOn = e.target; }, true);
+
+  function clickedOutside(e) {
+    if (state.exitMenu) {
+      if (e.target.closest('#exit-menu') || e.target.closest('[data-key="exit-menu"]')) return false;
+      state.exitMenu = false;
+      render('exit-menu');
+      return true;
+    }
+    if (!e.target.classList.contains('overlay') || pressedOn !== e.target) return false;
+    if (!state.nameSaving && !jobOnScreen()) ACTIONS[e.target.querySelector('.head-close') ? 'close-all' : 'close-overlay']();
+    return true;
+  }
+
   document.addEventListener('click', function (e) {
+    if (clickedOutside(e)) return;
     var el = e.target.closest && e.target.closest('[data-action]');
     if (el && !el.disabled && ACTIONS[el.getAttribute('data-action')]) {
       ACTIONS[el.getAttribute('data-action')](el);
@@ -1467,11 +1743,14 @@
     else clearTimeout(pollTimer);
   });
 
+  function jobOnScreen() { return state.overlay === 'update' && !!state.job && state.job.state === 'running'; }
+
   window.App = {
     // Back key: close the open overlay first; otherwise nav.js exits the app.
     onBack: function () {
       // An install/update cannot be cancelled: keep its screen until it ends.
-      if (state.overlay === 'update' && state.job && state.job.state === 'running') return true;
+      if (jobOnScreen()) return true;
+      if (state.exitMenu) { state.exitMenu = false; render('exit-menu'); return true; }
       if (state.overlay) { closeOverlay(); return true; }
       return false;
     }
@@ -1494,6 +1773,7 @@
   // Opened from the update notification: re-check and focus Update.
   function handleLaunch(params) {
     if (!params || params.action !== 'update') return;
+    focusIsFree = false; // it goes to the update
     if (state.overlay && !(state.overlay === 'update' && state.job && state.job.state === 'running')) {
       state.overlay = null;
     }
@@ -1515,10 +1795,13 @@
     el.innerHTML = icon(el.getAttribute('data-icon'));
   });
   showAppVersion();
+  render();
   refresh().then(autoElevate).then(function () {
-    handleLaunch(parseLaunchParams());
+    var params = parseLaunchParams();
+    handleLaunch(params);
     return Luna.service('updateStatus').then(function (res) {
-      if (res.job && res.job.state === 'running') pollJob();
+      if (res.job && res.job.state === 'running') return pollJob();
+      if (!params || !params.action) return showNewsOnce();
     }).catch(function () {});
   });
 })();

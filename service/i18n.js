@@ -17,7 +17,11 @@ var NOTIFY = {
     tsText: 'Tailscale {latest} is available (this TV has {installed}). Open Tailscale Manager to install it.',
     appTitle: 'Tailscale Manager update available',
     appText: 'Version {latest} is available (this TV has {installed}). Open Homebrew Channel to install it.',
-    open: 'Open', later: 'Later'
+    open: 'Open', later: 'Later',
+    exitTitle: 'Exit node offline',
+    exitText: '{name} is offline: as long as it is the exit node, this TV may have no internet.',
+    exitOffText: '{name} is offline, so the exit node was turned off. The TV uses your home connection again.',
+    exitStop: 'Turn it off', exitKeep: 'Keep it on', ok: 'OK'
   },
   it: {
     secTitle: 'Aggiornamento di sicurezza di Tailscale',
@@ -26,7 +30,11 @@ var NOTIFY = {
     tsText: 'È disponibile Tailscale {latest} (su questa TV c\'è la {installed}). Apri Tailscale Manager per installarlo.',
     appTitle: 'Aggiornamento di Tailscale Manager disponibile',
     appText: 'È disponibile la versione {latest} (su questa TV c\'è la {installed}). Apri Homebrew Channel per installarla.',
-    open: 'Apri', later: 'Più tardi'
+    open: 'Apri', later: 'Più tardi',
+    exitTitle: 'Exit node offline',
+    exitText: '{name} è offline: finché resta attivo come exit node, la TV può restare senza internet.',
+    exitOffText: '{name} è offline, quindi l\'exit node è stato spento. La TV usa di nuovo la connessione di casa.',
+    exitStop: 'Spegni nodo', exitKeep: 'Lascia acceso', ok: 'OK'
   },
   es: {
     secTitle: 'Actualización de seguridad de Tailscale',
@@ -35,7 +43,11 @@ var NOTIFY = {
     tsText: 'Tailscale {latest} está disponible (este televisor tiene la {installed}). Abre Tailscale Manager para instalarla.',
     appTitle: 'Actualización de Tailscale Manager disponible',
     appText: 'La versión {latest} está disponible (este televisor tiene la {installed}). Abre Homebrew Channel para instalarla.',
-    open: 'Abrir', later: 'Más tarde'
+    open: 'Abrir', later: 'Más tarde',
+    exitTitle: 'Nodo de salida sin conexión',
+    exitText: '{name} está sin conexión: mientras sea el nodo de salida, este televisor puede quedarse sin internet.',
+    exitOffText: '{name} está sin conexión, así que se ha desactivado el nodo de salida. El televisor vuelve a usar la conexión de casa.',
+    exitStop: 'Desactivar', exitKeep: 'Mantener', ok: 'OK'
   },
   fr: {
     secTitle: 'Mise à jour de sécurité de Tailscale',
@@ -44,7 +56,11 @@ var NOTIFY = {
     tsText: 'Tailscale {latest} est disponible (ce téléviseur a la {installed}). Ouvrez Tailscale Manager pour l\'installer.',
     appTitle: 'Mise à jour de Tailscale Manager disponible',
     appText: 'La version {latest} est disponible (ce téléviseur a la {installed}). Ouvrez Homebrew Channel pour l\'installer.',
-    open: 'Ouvrir', later: 'Plus tard'
+    open: 'Ouvrir', later: 'Plus tard',
+    exitTitle: 'Nœud de sortie hors ligne',
+    exitText: '{name} est hors ligne : tant qu\'il sert de nœud de sortie, ce téléviseur peut être privé d\'internet.',
+    exitOffText: '{name} est hors ligne, le nœud de sortie a donc été désactivé. Le téléviseur utilise de nouveau votre connexion.',
+    exitStop: 'Désactiver', exitKeep: 'Garder', ok: 'OK'
   },
   de: {
     secTitle: 'Tailscale-Sicherheitsupdate',
@@ -53,7 +69,11 @@ var NOTIFY = {
     tsText: 'Tailscale {latest} ist verfügbar (auf diesem Fernseher: {installed}). Öffne Tailscale Manager, um es zu installieren.',
     appTitle: 'Tailscale Manager-Update verfügbar',
     appText: 'Version {latest} ist verfügbar (auf diesem Fernseher: {installed}). Öffne Homebrew Channel, um sie zu installieren.',
-    open: 'Öffnen', later: 'Später'
+    open: 'Öffnen', later: 'Später',
+    exitTitle: 'Exit-Node offline',
+    exitText: '{name} ist offline: Solange er der Exit-Node ist, hat dieser Fernseher eventuell kein Internet.',
+    exitOffText: '{name} ist offline, daher wurde der Exit-Node ausgeschaltet. Der Fernseher nutzt wieder deine eigene Verbindung.',
+    exitStop: 'Ausschalten', exitKeep: 'Anlassen', ok: 'OK'
   },
   pt: {
     secTitle: 'Atualização de segurança do Tailscale',
@@ -62,7 +82,11 @@ var NOTIFY = {
     tsText: 'O Tailscale {latest} está disponível (esta TV tem a {installed}). Abra o Tailscale Manager para instalá-lo.',
     appTitle: 'Atualização do Tailscale Manager disponível',
     appText: 'A versão {latest} está disponível (esta TV tem a {installed}). Abra o Homebrew Channel para instalá-la.',
-    open: 'Abrir', later: 'Mais tarde'
+    open: 'Abrir', later: 'Mais tarde',
+    exitTitle: 'Nó de saída offline',
+    exitText: '{name} está offline: enquanto for o nó de saída, esta TV pode ficar sem internet.',
+    exitOffText: '{name} está offline, por isso o nó de saída foi desativado. A TV volta a usar a sua ligação.',
+    exitStop: 'Desativar', exitKeep: 'Manter', ok: 'OK'
   },
   nl: {
     secTitle: 'Beveiligingsupdate voor Tailscale',
@@ -71,7 +95,11 @@ var NOTIFY = {
     tsText: 'Tailscale {latest} is beschikbaar (deze tv heeft {installed}). Open Tailscale Manager om het te installeren.',
     appTitle: 'Tailscale Manager-update beschikbaar',
     appText: 'Versie {latest} is beschikbaar (deze tv heeft {installed}). Open Homebrew Channel om die te installeren.',
-    open: 'Openen', later: 'Later'
+    open: 'Openen', later: 'Later',
+    exitTitle: 'Exit-node offline',
+    exitText: '{name} is offline: zolang dit de exit-node is, heeft deze tv mogelijk geen internet.',
+    exitOffText: '{name} is offline, dus de exit-node is uitgezet. De tv gebruikt weer je eigen verbinding.',
+    exitStop: 'Uitzetten', exitKeep: 'Aan laten', ok: 'OK'
   },
   pl: {
     secTitle: 'Aktualizacja zabezpieczeń Tailscale',
@@ -80,7 +108,11 @@ var NOTIFY = {
     tsText: 'Dostępny jest Tailscale {latest} (ten telewizor ma {installed}). Otwórz Tailscale Manager, aby go zainstalować.',
     appTitle: 'Dostępna aktualizacja Tailscale Manager',
     appText: 'Dostępna jest wersja {latest} (ten telewizor ma {installed}). Otwórz Homebrew Channel, aby ją zainstalować.',
-    open: 'Otwórz', later: 'Później'
+    open: 'Otwórz', later: 'Później',
+    exitTitle: 'Węzeł wyjściowy offline',
+    exitText: '{name} jest offline: dopóki jest węzłem wyjściowym, ten telewizor może nie mieć internetu.',
+    exitOffText: '{name} jest offline, więc węzeł wyjściowy został wyłączony. Telewizor znów używa domowego połączenia.',
+    exitStop: 'Wyłącz', exitKeep: 'Zostaw', ok: 'OK'
   }
 };
 
