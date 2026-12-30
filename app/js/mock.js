@@ -22,7 +22,7 @@
   var notifyOn = true;
   var bootOn = true;
   // ?mock=news: the first launch after an update of the app.
-  var extra = { exitAutoOff: false, showNews: true, newsSeen: /mock=news/.test(location.search) ? '1.2.2' : '1.3.0' };
+  var extra = { exitAutoOff: false, showNews: true, newsSeen: /mock=news/.test(location.search) ? '1.3.0' : '1.3.1' };
   var profiles = [
     { id: 'a1', name: 'alice@example.com', displayName: 'Alice', tailnet: 'example.github' },
     { id: 'b2', name: 'work@example.org', displayName: 'Work', tailnet: 'example.org' }
@@ -31,7 +31,7 @@
   // ?mock=warn: a health warning and a key about to expire.
   var warn = /mock=warn/.test(location.search);
   // ?mock=appupdate: a newer Tailscale Manager in the repository.
-  var APP_VERSION = '1.3.0';
+  var APP_VERSION = '1.3.1';
   var appLatest = /mock=appupdate/.test(location.search) ? '1.9.0' : APP_VERSION;
   // ?mock=noroot simulates the service without root (as after an app update).
   var rooted = !/mock=noroot/.test(location.search);
@@ -177,7 +177,7 @@
         });
         else if (method === 'releaseNotes') resolve({
           returnValue: true, installed: APP_VERSION,
-          releases: ['1.3.0', '1.2.2', '1.2.1', '1.2.0', '1.1.1', '1.1.0', '1.0.1', '1.0.0'].map(function (v, i) {
+          releases: ['1.3.1', '1.3.0', '1.2.2', '1.2.1', '1.2.0', '1.1.1', '1.1.0', '1.0.1', '1.0.0'].map(function (v, i) {
             return { version: v, date: '2026-12-' + (29 - i) + 'T10:00:00Z', notes: '### New\n- **Something new:** what it does, in a line or two, long enough to wrap at the end of the panel on a TV screen.\n- Something else, with `code`.\n\n### Fixed\n- A [bug](https://example.com).' +
               (i ? '' : new Array(14).join('\n- One more fix, to make these notes longer than the panel.')) };
           })

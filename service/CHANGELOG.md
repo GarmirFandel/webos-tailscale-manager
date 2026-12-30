@@ -4,6 +4,14 @@ What's new in each version of Tailscale Manager. The app shows this copy when
 GitHub cannot be reached, and the Release workflow publishes the section of the
 version being released.
 
+## 1.3.1 - 2026-12-30
+
+### Fixed
+- **First installation:** on some TVs (seen on webOS 6) the app stopped at "The app service does not answer" and never offered to install Tailscale. It now gets root access by itself there too.
+- **Try again** asks for root access again when that is what is missing, and the app shows the actual error.
+- The app no longer stays on "Loading" when its service or Homebrew Channel does not answer while it asks for root access.
+- If a new version of Tailscale cannot be launched at all, the previous one is restored.
+
 ## 1.3.0 - 2026-12-30
 
 ### New
