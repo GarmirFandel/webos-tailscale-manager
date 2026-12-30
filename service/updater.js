@@ -139,7 +139,7 @@ function httpsGet(url, file, onProgress, redirects) {
       });
       res.pipe(out);
     });
-    req.setTimeout(60000, function () { req.abort(); reject(tError('Connection to {host} timed out', { host: host })); });
+    req.setTimeout(file ? 60000 : 15000, function () { req.abort(); reject(tError('Connection to {host} timed out', { host: host })); });
     req.on('error', function (err) { reject(tError('Cannot reach {host}: {e}', { host: host, e: err.message })); });
   });
 }

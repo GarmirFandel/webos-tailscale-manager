@@ -183,10 +183,13 @@ function alertFor(title, text, vars, launch) {
 }
 
 // The exit node in use is offline: `off` when it was turned off already.
+// The button opens the app, which turns it off: webOS drops calls from a
+// notification to our own service.
 function notifyExitNode(name, off) {
   return alertWith('exitTitle', off ? 'exitOffText' : 'exitText', { name: name }, function (t) {
     return off ? [{ label: t('ok') }] : [
-      { label: t('exitStop'), onclick: 'luna://' + SERVICE_ID + '/setExitNode', params: { id: '' } },
+      { label: t('exitStop'), onclick: 'luna://com.webos.applicationManager/launch',
+        params: { id: APP_ID, params: { action: 'exit-off' } } },
       { label: t('exitKeep') }
     ];
   });

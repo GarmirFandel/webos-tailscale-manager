@@ -18,6 +18,7 @@ version being released.
 
 ### Fixed
 - **Install** and **Start** were missing when the TV had no network.
+- The app no longer stays on "Loading" when the TV has no internet.
 - No more false connection warnings while disconnected.
 - UI fixes.
 

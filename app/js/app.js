@@ -461,7 +461,8 @@
     }
     if (st && st.self && !state.statusError && !notInstalled()) {
       var exit = exitChoice();
-      if (exit && exit.on && !(exit.peer && exit.peer.online) && backend() === 'Running' && !state.exitTarget) {
+      var exitOffline = exit && exit.on && !(exit.peer && exit.peer.online) && backend() === 'Running' && !state.exitTarget;
+      if (exitOffline) {
         warnings.push(t('{name} is offline: as long as it is the exit node, this TV may have no internet.', { name: exit.name }));
       }
       if (st.self.keyExpiry) {
@@ -474,7 +475,7 @@
       }
       // While disconnected Tailscale complains about what it is not connected to.
       (backend() === 'Stopped' ? [] : st.health || []).filter(function (h) {
-        return !WEBOS_HEALTH.test(h) && !(vulnerable(sec) && /security update/i.test(h));
+        return !WEBOS_HEALTH.test(h) && !(exitOffline && /selected exit node/i.test(h)) && !(vulnerable(sec) && /security update/i.test(h));
       }).forEach(function (h) { warnings.push(h); });
     }
     warnings = warnings.slice(0, danger ? 1 : 2);
@@ -1254,12 +1255,17 @@
 
   // Installed vs latest version. Cheap for the service (it caches the
   // release index), but it runs the tailscale binary: not on every poll.
+  var updateTurn = 0;
+  var checkingUpdates = false;
+
   function loadUpdate(force) {
     state.updateAt = Date.now();
+    checkingUpdates = false;
+    var turn = ++updateTurn; // an older answer that comes later is dropped
     return Luna.service('checkUpdate', { force: !!force })
-      .then(function (res) { state.update = res; })
+      .then(function (res) { if (turn === updateTurn) state.update = res; })
       .catch(function (err) {
-        state.update = { error: err.message, installed: state.update && state.update.installed };
+        if (turn === updateTurn) state.update = { error: err.message, installed: state.update && state.update.installed };
       });
   }
 
@@ -1275,16 +1281,28 @@
   }
 
   function updateDue() {
-    return !state.update || Date.now() - state.updateAt > UPDATE_RECHECK_MS;
+    return !state.updateAt || (!checkingUpdates && (!state.update || Date.now() - state.updateAt > UPDATE_RECHECK_MS));
+  }
+
+  // Needs the internet: the rest of the screen does not wait for it (with an
+  // exit node offline each check takes seconds to give up).
+  function checkInBackground() {
+    loadAppUpdate(false).then(function () { render(); });
+    var check = loadUpdate(false);
+    checkingUpdates = true;
+    var turn = updateTurn;
+    check.then(function () {
+      if (turn !== updateTurn) return;
+      checkingUpdates = false;
+      render();
+    });
   }
 
   function refresh(forceUpdateCheck) {
     clearTimeout(pollTimer);
     var tasks = [loadInfo(), loadStatus(), loadSettings(), loadProfiles()];
-    if (forceUpdateCheck === true || updateDue()) {
-      tasks.push(loadUpdate(forceUpdateCheck === true));
-      tasks.push(loadAppUpdate(forceUpdateCheck === true));
-    }
+    if (forceUpdateCheck === true) tasks.push(loadUpdate(true), loadAppUpdate(true));
+    else if (updateDue()) checkInBackground();
     return Promise.all(tasks).then(function () {
       syncLanguage();
       applyLanguage();
@@ -1424,7 +1442,17 @@
       return Luna.service('setExitNode', { id: id }).then(function () {
         return waitFor(function () { return state.status && state.status.exitNodeId === id; }, 10000);
       });
-    }).then(function () { state.exitTarget = null; rememberExitNode(); render('exit-toggle'); });
+    }).then(function () {
+      state.exitTarget = null;
+      rememberExitNode();
+      // The way to the internet changed: checks that failed are worth a retry.
+      if (checkingUpdates || !state.update || !state.update.latest || !state.app || state.app.error) {
+        state.updateAt = 0;
+        refresh();
+      }
+      // An offline node cannot be turned on again: its switch is disabled.
+      render(exitChoice() && exitChoice().peer && exitChoice().peer.online ? 'exit-toggle' : 'exit-menu');
+    });
   }
 
   function setRunning(key, on) {
@@ -1689,6 +1717,7 @@
         .then(function () {
           // Re-check what is installed, now that the service can see it.
           state.update = null;
+          state.updateAt = 0;
           return delay(1500);
         });
     }).then(function () {
@@ -1770,13 +1799,17 @@
     xhr.send();
   }
 
-  // Opened from the update notification: re-check and focus Update.
+  // Opened from a notification. 'update': re-check and focus Update.
+  // 'exit-off' (the exit node is offline): turn it off, on its switch.
   function handleLaunch(params) {
-    if (!params || params.action !== 'update') return;
-    focusIsFree = false; // it goes to the update
+    if (!params || (params.action !== 'update' && params.action !== 'exit-off')) return;
+    focusIsFree = false; // it goes to the update or to the switch
+    state.exitMenu = false;
     if (state.overlay && !(state.overlay === 'update' && state.job && state.job.state === 'running')) {
       state.overlay = null;
+      state.stack = [];
     }
+    if (params.action === 'exit-off') { switchExit(''); return; }
     refresh(true).then(function () { render('update'); });
   }
 
