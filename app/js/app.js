@@ -888,7 +888,7 @@
           '<span class="peer-head"><span class="dot' + (p.online ? ' on' : '') + '"></span>' +
           '<span class="peer-name">' + esc(p.hostName) + '</span></span>' +
           '<span class="peer-meta"><span class="mono">' + esc(ipv4(p)) + '</span><br>' + esc((p.mullvad && p.location) || p.os || '?') + ' · ' +
-          esc(p.online ? t('Online') : t('Last seen {when}', { when: timeAgo(p.lastSeen) || t('never') })) + '</span>' +
+          esc(p.online ? t('Online') : p.noAnswer ? t('Not responding') : t('Last seen {when}', { when: timeAgo(p.lastSeen) || t('never') })) + '</span>' +
           renderTags(peerTags(p)) +
           '</button>';
       }).join('');
@@ -907,7 +907,7 @@
       '<div class="detail-head"><span class="dot' + (p.online ? ' on' : '') + '"></span><h2>' + esc(p.hostName) + '</h2>' +
       (p.exitNode ? '<span class="tag tag-strong">' + esc(t('Exit node · in use')) + '</span>' : '') + '</div>' +
       kvList([
-        [t('Status'), p.online ? t('Online') : t('Offline · last seen {when}', { when: timeAgo(p.lastSeen) || t('never') })],
+        [t('Status'), p.online ? t('Online') : p.noAnswer ? t('Not responding') : t('Offline · last seen {when}', { when: timeAgo(p.lastSeen) || t('never') })],
         ['IPv4', ipv4(p) || '—', true],
         ['IPv6', ipv6(p) || '—', true],
         [t('DNS name'), p.dnsName || '—'],

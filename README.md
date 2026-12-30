@@ -156,7 +156,7 @@ from your home network. On webOS only IPv4 traffic goes through the exit node:
 if your home network has IPv6, that traffic keeps using your own connection.
 
 While an exit node is in use, the same boot script looks every 30 seconds
-whether it is still online. After about a minute offline the TV shows a message
+whether it is still online and answering. After a minute or two offline the TV shows a message
 with a button that opens the app and turns the exit node off, or turns it off by
 itself if you chose so in the settings. To see the message now:
 

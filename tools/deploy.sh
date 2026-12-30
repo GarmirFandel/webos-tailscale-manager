@@ -31,6 +31,8 @@ ssh -tt -o BatchMode=yes "$TV" "
     | grep -m1 -E '\"state\":\"installed\"|errorText' | grep -o -E '\"state\":\"installed\"|\"errorText\":\"[^\"]*\"'
   rm -f /tmp/$APP_ID.ipk
   $HB/elevate-service $SERVICE_ID >/dev/null
+  # Same version, maybe another update-check.sh: the service then restarts it.
+  rm -f /tmp/tailscale-manager-checker.version
   luna-send -n 1 luna://$SERVICE_ID/restart '{}' >/dev/null
   echo 'Service elevated'
 " 2>&1 | grep -v -i -E 'post-quantum|store now|upgraded|Connection to .* closed'

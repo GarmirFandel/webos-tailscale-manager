@@ -25,6 +25,7 @@ I18N.add('nl', {
   "Try again": "Opnieuw proberen",
   "The devices show up here once connected.": "De apparaten verschijnen hier zodra er verbinding is.",
   "The app service does not answer": "De service van de app antwoordt niet",
+  "Not responding": "Reageert niet",
   "Try again in a few seconds. If it stays like this, restart the TV.": "Probeer het over een paar seconden opnieuw. Blijft het zo, start de tv dan opnieuw op.",
   "Root access needed": "Roottoegang nodig",
   "Without it the app cannot install, start or control Tailscale.": "Zonder kan de app Tailscale niet installeren, starten of bedienen.",

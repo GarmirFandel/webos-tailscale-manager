@@ -113,11 +113,19 @@ function summarizeNode(n) {
   };
 }
 
+// Tailscale's servers may call a device online long after it went away (e.g.
+// "tailscale down" on it). About a minute after the exit node stops answering,
+// tailscaled says so among its warnings.
+var EXIT_NO_ANSWER = /selected exit node .*has not responded/i;
+
 // `prefs`: the exit node set there may have left the tailnet.
 function summarizeStatus(st, prefs) {
   var peers = Object.keys(st.Peer || {}).map(function (k) {
     return summarizeNode(st.Peer[k]);
   });
+  if ((st.Health || []).some(function (h) { return EXIT_NO_ANSWER.test(h); })) {
+    peers.forEach(function (p) { if (p.exitNode && p.online) { p.online = false; p.noAnswer = true; } });
+  }
   peers.sort(function (a, b) {
     if (a.online !== b.online) return a.online ? -1 : 1;
     return a.hostName.toLowerCase() < b.hostName.toLowerCase() ? -1 : 1;
@@ -181,9 +189,8 @@ register('status', function () {
 
 // Disco ping (the path Tailscale itself uses): latency, and whether the
 // connection is direct or relayed.
-register('ping', function (params) {
-  if (typeof params.ip !== 'string' || !/^[0-9a-f.:]+$/i.test(params.ip)) throw new Error('"ip" must be an IP address');
-  return localApi('POST', 'ping?type=disco&ip=' + encodeURIComponent(params.ip), undefined,
+function ping(ip) {
+  return localApi('POST', 'ping?type=disco&ip=' + encodeURIComponent(ip), undefined,
     6000, 'no answer from the device').then(function (r) {
     if (r.Err) throw new Error(r.Err);
     return {
@@ -192,6 +199,11 @@ register('ping', function (params) {
       derp: r.DERPRegionCode || ''
     };
   });
+}
+
+register('ping', function (params) {
+  if (typeof params.ip !== 'string' || !/^[0-9a-f.:]+$/i.test(params.ip)) throw new Error('"ip" must be an IP address');
+  return ping(params.ip);
 });
 
 register('setRunning', function (params) {
@@ -229,19 +241,27 @@ register('setExitNode', function (params) {
   return setExitNode(params.id);
 });
 
-// Called by update-check.sh when the exit node in use has been offline for a
-// minute: Tailscale keeps sending it the traffic, so the TV is left without
-// internet (what goes over IPv6 may still work: webOS keeps its own route). Depending on the settings, says so on the TV or turns it off.
+// Called by update-check.sh when the exit node in use has been offline, or not
+// answering, for a minute: Tailscale keeps sending it the traffic, so the TV is
+// left without internet (what goes over IPv6 may still work: webOS keeps its own
+// route). Depending on the settings, says so on the TV or turns it off.
 // {test:true} only shows the message.
 register('exitNodeOffline', function (params) {
   if (params.test) return checker.notifyExitNode('test', !!params.off).then(function () { return { done: true }; });
   return readStatus().then(function (st) {
     var node = st.peers.filter(function (p) { return p.id === st.exitNodeId; })[0];
     if (st.backendState !== 'Running' || !node || node.online) return { done: false };
-    var off = checker.getSettings().exitAutoOff;
-    return (off ? setExitNode('') : Promise.resolve())
-      .then(function () { return checker.notifyExitNode(node.hostName, off); })
-      .then(function () { return { done: true, turnedOff: off }; });
+    // One last try (Mullvad's servers do not answer this kind of ping).
+    var answers = node.noAnswer && !node.mullvad && node.ips[0]
+      ? ping(node.ips[0]).then(function () { return true; }, function () { return false; })
+      : Promise.resolve(false);
+    return answers.then(function (yes) {
+      if (yes) return { done: false };
+      var off = checker.getSettings().exitAutoOff;
+      return (off ? setExitNode('') : Promise.resolve())
+        .then(function () { return checker.notifyExitNode(node.hostName, off); })
+        .then(function () { return { done: true, turnedOff: off }; });
+    });
   });
 });
 

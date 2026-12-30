@@ -25,6 +25,7 @@ I18N.add('de', {
   "Try again": "Erneut versuchen",
   "The devices show up here once connected.": "Die Geräte erscheinen hier, sobald die Verbindung steht.",
   "The app service does not answer": "Der Dienst der App antwortet nicht",
+  "Not responding": "Antwortet nicht",
   "Try again in a few seconds. If it stays like this, restart the TV.": "Versuche es in ein paar Sekunden erneut. Wenn es so bleibt, starte den Fernseher neu.",
   "Root access needed": "Root-Zugriff erforderlich",
   "Without it the app cannot install, start or control Tailscale.": "Ohne ihn kann die App Tailscale nicht installieren, starten oder steuern.",
