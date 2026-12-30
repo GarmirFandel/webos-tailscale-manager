@@ -413,12 +413,24 @@ function startDaemon() {
       stdio: ['ignore', log, log],
       env: Object.assign({}, process.env, { PATH: BIN_DIR + ':/usr/sbin:/usr/bin:/sbin:/bin' })
     });
+    // Without a listener a failed start would end this service, and the
+    // previous version would not be restored.
+    child.on('error', function (err) { console.error('tailscaled: ' + err.message); });
     child.unref();
     fs.closeSync(log);
     return waitFor(function () { return fs.existsSync(SOCKET_PATH); }, 20000);
   }).then(function (socket) {
     if (!socket) return false;
     return daemonAnswers(30000);
+  });
+}
+
+// During an update an error while starting counts as "not started", so that
+// the previous version is restored. The reason goes to the log.
+function tryStartDaemon() {
+  return startDaemon().catch(function (err) {
+    try { fs.appendFileSync(DAEMON_LOG, 'Tailscale Manager: ' + err.message + '\n'); } catch (e) { /* best effort */ }
+    return false;
   });
 }
 
@@ -519,7 +531,7 @@ function performUpdate(release) {
       fs.writeFileSync(path.join(BIN_DIR, 'tailscaled'), '#!/bin/sh\necho "simulated start failure" >&2\nexit 1\n');
     }
     setJob(step('Starting Tailscale…'));
-    return startDaemon();
+    return tryStartDaemon();
   }).then(function (started) {
     if (started) {
       BINARIES.forEach(function (b) { try { fs.unlinkSync(path.join(BIN_DIR, b + '.old')); } catch (e) { /* none */ } });
@@ -533,7 +545,7 @@ function performUpdate(release) {
         var target = path.join(BIN_DIR, b);
         if (fs.existsSync(target + '.old')) fs.renameSync(target + '.old', target);
       });
-      return startDaemon();
+      return tryStartDaemon();
     }).then(function (restarted) {
       throw restarted
         ? tError('Tailscale {v} did not start, so the previous version was restored', { v: release.version })

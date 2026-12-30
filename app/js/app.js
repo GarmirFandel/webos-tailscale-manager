@@ -1716,7 +1716,8 @@
   function elevate() {
     state.elevating = true;
     return runAction(function () {
-      return Luna.call(HBCHANNEL_EXEC, { command: ELEVATE_CMD })
+      // Homebrew Channel may not answer either: never wait forever.
+      return Luna.inTime(Luna.call(HBCHANNEL_EXEC, { command: ELEVATE_CMD }), 30000, t('Could not get root access automatically.'))
         // The new permissions only apply to a fresh service process.
         .then(function () { return Luna.service('restart').catch(function () {}); })
         .then(function () {

@@ -43,24 +43,29 @@
   // These only ask the TV itself (the service gives up on tailscaled after 10
   // seconds). Without an answer something is stuck: say so, instead of a
   // spinner that never ends.
-  var LOCAL = /^(getInfo|status|getSettings|setSettings|profiles|updateStatus|setExitNode|setRunning)$/;
+  var LOCAL = /^(getInfo|status|getSettings|setSettings|profiles|updateStatus|setExitNode|setRunning|restart)$/;
   var LOCAL_TIMEOUT_MS = 15000;
 
   function service(method, params) {
     var answer = call(SERVICE + method, params);
-    if (!LOCAL.test(method)) return answer;
+    return LOCAL.test(method) ? inTime(answer, LOCAL_TIMEOUT_MS) : answer;
+  }
+
+  // `text`: what to say when no answer comes within `ms`.
+  function inTime(answer, ms, text) {
     return new Promise(function (resolve, reject) {
       var timer = setTimeout(function () {
-        var err = new Error(I18N.t('The app service does not answer'));
+        var err = new Error(text || I18N.t('The app service does not answer'));
         err.silent = true;
         reject(err);
-      }, LOCAL_TIMEOUT_MS);
+      }, ms);
       answer.then(function (res) { clearTimeout(timer); resolve(res); }, function (err) { clearTimeout(timer); reject(err); });
     });
   }
 
   window.Luna = {
     call: call,
+    inTime: inTime,
     service: service
   };
 })();

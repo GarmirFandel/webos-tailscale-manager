@@ -35,6 +35,11 @@
   var appLatest = /mock=appupdate/.test(location.search) ? '1.9.0' : APP_VERSION;
   // ?mock=noroot simulates the service without root (as after an app update).
   var rooted = !/mock=noroot/.test(location.search);
+  // ?mock=noinfo: also getInfo fails until root is granted (a first install on
+  // webOS 6); ?mock=silent: the service never answers.
+  var noInfo = /mock=noinfo/.test(location.search);
+  var silent = /mock=silent/.test(location.search);
+  if (noInfo) rooted = false;
   var JOB_MS = 6000;
 
   function jobRunning() { return jobStart && Date.now() - jobStart < JOB_MS; }
@@ -107,7 +112,9 @@
     var method = uri.split('/').pop();
     return new Promise(function (resolve) {
       setTimeout(function () {
-        if (method === 'getInfo') resolve({ returnValue: true, serviceVersion: APP_VERSION, uid: rooted ? 0 : 1000, elevated: rooted, daemonSocket: true,
+        if (silent && /tailscale\.service/.test(uri)) return;
+        if (method === 'getInfo' && noInfo && !rooted) resolve({ returnValue: false, errorText: 'spawn EACCES' });
+        else if (method === 'getInfo') resolve({ returnValue: true, serviceVersion: APP_VERSION, uid: rooted ? 0 : 1000, elevated: rooted, daemonSocket: true,
           // ?tv=de-DE: the TV's menu language.
           tvLocale: (/[?&]tv=([\w-]+)/.exec(location.search) || [])[1] || 'en-GB' });
         else if (method === 'logout') {
