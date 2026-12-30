@@ -903,9 +903,9 @@
     if (!p) return;
     var routes = (p.routes || []).filter(function (r) { return r !== '0.0.0.0/0' && r !== '::/0'; });
     var expiry = p.keyExpiry ? formatDate(p.keyExpiry) : t('Never');
+    setHtml($('peer-head'), '<span class="dot' + (p.online ? ' on' : '') + '"></span><h2>' + esc(p.hostName) + '</h2>' +
+      (p.exitNode ? '<span class="tag tag-strong">' + esc(t('Exit node · in use')) + '</span>' : ''));
     setHtml($('peer-detail'),
-      '<div class="detail-head"><span class="dot' + (p.online ? ' on' : '') + '"></span><h2>' + esc(p.hostName) + '</h2>' +
-      (p.exitNode ? '<span class="tag tag-strong">' + esc(t('Exit node · in use')) + '</span>' : '') + '</div>' +
       kvList([
         [t('Status'), p.online ? t('Online') : p.noAnswer ? t('Not responding') : t('Offline · last seen {when}', { when: timeAgo(p.lastSeen) || t('never') })],
         ['IPv4', ipv4(p) || '—', true],
@@ -926,6 +926,8 @@
 
     var ip = ipv4(p) || ipv6(p);
     $('peer-qr-box').hidden = !(state.showQr && ip);
+    // Room for the QR code only while it is there.
+    $('peer-overlay').className = 'overlay' + (state.showQr && ip ? ' with-qr' : '');
     if (state.showQr && ip) {
       renderQr($('peer-qr'), ip);
       $('peer-qr-text').textContent = ip;
@@ -937,11 +939,10 @@
     if (p.exitNode) buttons += button('exit-stop', t('Stop using as exit node'), 'btn-primary', !w, ' data-default');
     else if (p.exitNodeOption) buttons += button('exit-use', t('Use as exit node'), 'btn-primary', !w || !p.online, ' data-default');
     if (pinging) state.pending = { key: 'ping', label: t('Pinging…') };
-    buttons += button('ping', t('Ping'), '', !p.online || !!state.statusError || pinging);
+    buttons += button('ping', t('Ping'), '', !p.online || !!state.statusError || pinging, p.exitNodeOption ? '' : ' data-default');
     if (pinging) state.pending = null;
     buttons += button('ping-test', t('Ping test'), '', !p.online || !!state.statusError || pinging);
     buttons += button('qr', state.showQr ? t('Hide QR code') : t('QR code'), '', !ip);
-    buttons += button('close-overlay', t('Close'), '', false, p.exitNodeOption ? '' : ' data-default');
     setHtml($('peer-buttons'), buttons);
   }
 
@@ -1027,8 +1028,7 @@
     ].map(function (c) {
       return '<div class="stat"><span class="stat-value' + (c[2] ? ' bad' : '') + '">' + esc(c[1]) + '</span><span class="stat-label">' + esc(c[0]) + '</span></div>';
     }).join(''));
-    setHtml($('pingtest-buttons'), button('ping-again', t('Run again'), '', pt.running) +
-      button('close-overlay', t('Close'), '', false, ' data-default'));
+    setHtml($('pingtest-buttons'), button('ping-again', t('Run again'), '', pt.running));
   }
 
   function runPingTest(p) {
@@ -1646,7 +1646,7 @@
       var p = findPeer(state.pingTest.id);
       if (!p) return;
       var run = runPingTest(p);
-      render('close-overlay');
+      render('pingtest-back');
       return run;
     },
     uninstall: function () { openOverlay('uninstall'); },

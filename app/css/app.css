@@ -527,7 +527,7 @@ h1, h2 { margin: 0; font-weight: 600; }
 .qr.qr-small { width: 300px; height: 300px; padding: 16px; }
 .ping { margin: 22px 0 0; font-size: 24px; }
 .ping.error { color: var(--bad); }
-.detail-head { display: flex; align-items: center; }
+.detail-head { display: flex; align-items: center; flex: 1; min-width: 0; }
 .detail-head h2 { margin: 0; }
 .detail-head .tag { margin: 0 0 0 20px; }
 .note { margin: 28px 0 0; color: var(--muted); font-size: 22px; }
@@ -580,10 +580,11 @@ h1, h2 { margin: 0; font-weight: 600; }
 .stat-value { display: block; font-size: 32px; font-weight: 600; }
 .stat-label { display: block; margin-top: 4px; font-size: 21px; color: var(--muted); }
 
-/* --- Device panel: up to five buttons, on two rows in the longer languages --- */
-#peer-overlay .overlay-wide { width: 1400px; }
+/* --- Device panel: up to four buttons, on two rows in the longer languages --- */
+#peer-overlay .overlay-wide { width: 1150px; }
+#peer-overlay.with-qr .overlay-wide { width: 1400px; }
 #peer-buttons { flex-wrap: wrap; margin-top: 20px; }
-#peer-buttons .btn { margin: 16px 16px 0 0; padding-left: 22px; padding-right: 22px; }
+#peer-buttons .btn { margin: 16px 14px 0 0; padding-left: 20px; padding-right: 20px; min-width: 0; }
 
 /* --- Release notes: only the text scrolls, the title and the switch stay --- */
 .notes-box { display: flex; flex-direction: column; max-height: 960px; padding-bottom: 28px; overflow: hidden; }

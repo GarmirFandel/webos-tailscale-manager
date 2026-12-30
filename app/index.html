@@ -48,6 +48,10 @@
   <!-- Device detail -->
   <div id="peer-overlay" class="overlay" hidden>
     <div class="overlay-box overlay-wide">
+      <div class="overlay-head">
+        <div id="peer-head" class="detail-head"></div>
+        <button class="head-btn head-close focusable" data-key="peer-close" data-action="close-all" data-icon="close" aria-label="Close" data-i18n-aria="Close"></button>
+      </div>
       <div class="detail-body">
         <div id="peer-detail" class="detail-main"></div>
         <div id="peer-qr-box" class="detail-qr" hidden>
@@ -154,7 +158,11 @@
   <!-- Ping test -->
   <div id="pingtest-overlay" class="overlay" hidden>
     <div class="overlay-box overlay-wide">
-      <h2 id="pingtest-title"></h2>
+      <div class="overlay-head">
+        <button class="head-btn focusable" data-key="pingtest-back" data-action="close-overlay" data-icon="back" aria-label="Back" data-i18n-aria="Back" data-default></button>
+        <h2 id="pingtest-title"></h2>
+        <button class="head-btn head-close focusable" data-key="pingtest-close" data-action="close-all" data-icon="close" aria-label="Close" data-i18n-aria="Close"></button>
+      </div>
       <p id="pingtest-how" class="muted pingtest-how"></p>
       <div id="pingtest-chart"></div>
       <div id="pingtest-stats" class="stats"></div>
