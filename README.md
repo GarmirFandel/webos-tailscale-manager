@@ -77,6 +77,30 @@ install the app again and follow the steps above.
 
 > The TV may stay in the list of the [Tailscale admin console](https://login.tailscale.com/admin/machines): you can remove it there.
 
+## Security and privacy
+
+- **Your password never reaches the TV.** You log in on your phone or computer,
+  on Tailscale's own website: the app only shows the QR code.
+- **What stays on the TV:** the keys that identify this TV in your tailnet, one
+  set for each account. They give no access to your Google, Microsoft or other
+  login account.
+- **Where they are:** Tailscale keeps them in `/var/lib/tailscale`. Only root can
+  read them, but they are not encrypted.
+- **No data goes to the author.** The app contacts only Tailscale, GitHub and the
+  Homebrew Channel repository, for updates and security news. Tailscale itself
+  follows its own [privacy policy](https://tailscale.com/privacy-policy).
+
+A rooted TV is less protected than a normal one: **any app installed on it can get
+root access through Homebrew Channel**, and with it these keys. So:
+
+- install only apps you trust;
+- change the default root password (`alpine`), or use SSH keys only;
+- limit what the TV can reach with Tailscale's
+  [access controls](https://tailscale.com/kb/1018/acls);
+- if the TV is sold, lost or you suspect something, remove it in the
+  [admin console](https://login.tailscale.com/admin/machines): its keys stop
+  working at once.
+
 ## Tested TVs
 
 | TV | Model | webOS | Tested by |
